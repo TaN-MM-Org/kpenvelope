@@ -66,9 +66,14 @@ def test_local_band_to_band_and_heat_in_one_solve():
 
     def counted(*a, **k):
         r = newton(*a, **k)
-        count[0] += r[2]
+        if dev._bt_live:        # steps with the rate inside Newton's method
+            count[0] += r[2]
         return r
     dev._newton = counted
+
+    def no_rounds(*a, **k):
+        raise AssertionError("fell back to the rounds of heated solves")
+    dev._solve_bt_coupled = no_rounds
     cold = dev.solve({"top": 5.0})
     count[0] = 0
     st = dev.solve({"top": 5.0}, thermal=th)
@@ -94,9 +99,15 @@ def test_local_band_to_band_and_heat_in_one_solve():
     ref = fixed.solve({"top": 5.0}, lattice_temperature=st.temperature.ravel())
     assert ref.current["top"] == pytest.approx(st.current["top"], rel=1e-6)
     assert np.max(np.abs(ref.psi - st.psi)) < 1e-9
-    # (the rounds of heated solves of 0.23.0 took 518 Newton steps here
-    # with current NumPy and SciPy, and did not settle with the oldest)
-    assert one < 200
+    # the heated solve with the rate inside Newton's method is one solve:
+    # 5 Newton steps here with every BLAS kernel tried (OpenBLAS
+    # Haswell, SkylakeX, Sandybridge, Prescott, Zen; NumPy 1.22 and 2.x).
+    # The rounds of heated solves of 0.23.0 took 518 to 577 steps, or did
+    # not settle, depending on the kernel. (With finding the tunneling
+    # without heat first, from the dark, which both share, the whole
+    # solve takes 87 to 354 steps depending on the kernel, so the total
+    # is not tested.)
+    assert 0 < one <= 20
     # a set lattice temperature equal to the device's, and hot electrons that
     # relax at once, change nothing
     same = dev.solve({"top": 5.0}, lattice_temperature=300.0)
