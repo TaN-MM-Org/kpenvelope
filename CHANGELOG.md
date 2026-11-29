@@ -4,6 +4,22 @@ Every physical claim added in any release is pinned by a test against
 an exact result; the release notes on GitHub carry the full anchor
 lists.
 
+## Unreleased
+
+### Fixed
+
+- The test of the one heated solve with tunneling
+  (`tests/test_v038.py::test_local_band_to_band_and_heat_in_one_solve`)
+  failed in the oldest-dependencies job on GitHub: it bounded the total
+  number of Newton steps, which includes finding the tunneling without
+  heat first, from the dark, and the whole solve takes 87 to 354 steps
+  depending on the CPU's BLAS kernel (reproduced with OpenBLAS's
+  Haswell and Zen kernels: 354 steps, as on GitHub). The test now counts the steps with the rate
+  inside Newton's method (5 with every kernel tried, bound 20) and fails
+  if the solve falls back to the rounds of heated solves. The package
+  itself is unchanged; the current agrees across kernels to the Newton
+  tolerance.
+
 ## 0.38.0 (2026-11-25)
 
 Tunneling between bands and self-heating are now one heated solve with
