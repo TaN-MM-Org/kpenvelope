@@ -356,9 +356,10 @@ the tests use:
   pairs as a fixed generation and the temperature as a set one, solved
   by the plain solver, gives the same current (1e-6; measured equal to
   rounding) and potential (1e-9 V; measured 4e-16 V); the heated solve
-  takes fewer than 200 Newton steps (about 120; the rounds of heated
-  solves of 0.23.0 took 518 with current NumPy and SciPy and did not
-  settle with the oldest ones); a set lattice temperature equal to the device's changes nothing
+  runs once, without falling back to the rounds, in at most 20 Newton
+  steps (measured 5 with every BLAS kernel tried; the rounds of heated
+  solves of 0.23.0 took 518 to 577 steps, or did not settle, depending
+  on the kernel); a set lattice temperature equal to the device's changes nothing
   (1e-10), and hot electrons that relax at once change the current by
   less than 5e-5 (measured 3.5e-6, and 1.04e-5 on CI with the oldest
   NumPy and SciPy).

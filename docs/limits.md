@@ -264,9 +264,13 @@ The limits of each part of the package, in detail. The
   with the rate held fixed between them. Since 0.38.0 the local rate then
   goes inside Newton's method, with its exact derivatives, so with
   self-heating, hot electrons or a set lattice temperature it is one
-  heated solve (in the tests' junction about 120 Newton steps against
-  518 for the rounds at 5 V; at 3 V, and with NumPy 1.22 and SciPy 1.8
-  also at 5 V, the rounds did not settle at all). It is switched on by
+  heated solve (in the tests' junction 5 Newton steps for the heat
+  against 518 to 577 for the rounds at 5 V, which at 3 V, and with some
+  BLAS kernels also at 5 V, did not settle at all). Finding the
+  tunneling without heat comes first, from the dark, as before, and its
+  cost depends on the computer: the whole solve took 87 to 354 Newton
+  steps for that junction across the OpenBLAS kernels tried (the same
+  answer each time, to the Newton tolerance). It is switched on by
   the rounds first because switching it on inside Newton's method from a state without it fails more often: the
   rate changes by orders of magnitude over one step of the potential.
   The nonlocal model still repeats the heated solve, several times (in
