@@ -4,7 +4,15 @@ Every physical claim added in any release is pinned by a test against
 an exact result; the release notes on GitHub carry the full anchor
 lists.
 
-## Unreleased
+## 0.38.1 (2026-12-03)
+
+Documentation, and one test made robust (below); no code, results or
+printed output changed.
+
+### Changed
+
+- Plainer wording in `docs/`: the double hyphen used as a dash is
+  replaced by a colon, a comma or parentheses.
 
 ### Fixed
 
