@@ -7,67 +7,67 @@ answer. Start with the [README](../README.md) for an overview and the
 
 ## A short guide to the words used here
 
-- **Wurtzite** -- the hexagonal crystal structure of GaN and AlN. Its
+- **Wurtzite**: the hexagonal crystal structure of GaN and AlN. Its
   special axis is the **c axis**; here it is the growth direction `z`.
-- **Hole gas (2DHG)** -- a thin sheet of holes held against an
+- **Hole gas (2DHG)**: a thin sheet of holes held against an
   interface. Its **sheet density** is the number of holes per unit
   area.
-- **Subband** -- one allowed energy level of the trapped holes. Holes
+- **Subband**: one allowed energy level of the trapped holes. Holes
   can still move freely in the plane of the layer, so each subband has
   an energy that depends on the **in-plane momentum** `k_t`. That curve
   is the **dispersion**.
-- **Six-band k.p model** -- the standard way to describe the top of the
+- **Six-band k.p model**: the standard way to describe the top of the
   valence band with six coupled components. The components come in
   three pairs: **heavy hole (HH)**, **light hole (LH)** and
   **crystal-field split-off hole (CH)**. A state's **band character**
   is how much of it lies in each pair.
-- **Envelope function** -- the slowly varying part of the wavefunction
+- **Envelope function**: the slowly varying part of the wavefunction
   along `z`, one per component. The package solves for it on a grid.
-- **A1..A6, Delta_CR, Delta_SO** -- the material numbers of the model:
+- **A1..A6, Delta_CR, Delta_SO**: the material numbers of the model:
   six mass parameters, the crystal-field splitting and the spin-orbit
   splitting.
-- **Hard wall / finite barrier** -- a hard wall forces the
+- **Hard wall / finite barrier**: a hard wall forces the
   wavefunction to zero at the grid ends. A finite barrier is a real
   second material (for example AlN) that the wavefunction can leak
   into. The **band offset** sets how high that barrier is.
-- **Self-consistent** -- the charge of the holes changes the potential,
+- **Self-consistent**: the charge of the holes changes the potential,
   and the potential changes where the holes sit. The solver repeats
   both steps until they agree (Gauss's law for the potential).
-- **Effective mass** -- how heavy a hole behaves in the plane, in units
+- **Effective mass**: how heavy a hole behaves in the plane, in units
   of the free-electron mass `m0`. The **local mass** is measured from
   the dispersion at one momentum.
-- **Kramers pair** -- two states with exactly the same energy at zero
+- **Kramers pair**: two states with exactly the same energy at zero
   momentum, required by time-reversal symmetry. At `k = 0` the solver's
   states come in such pairs, so the first spacing between different
   subbands is between states 0 and 2.
-- **Intersubband transition** -- a hole jumping between two subbands by
+- **Intersubband transition**: a hole jumping between two subbands by
   absorbing light. Its strength is set by the **dipole matrix element**
   `z_fi` and the dimensionless **oscillator strength** `f`.
-- **Polarization** -- the direction of the light's electric field:
+- **Polarization**: the direction of the light's electric field:
   along the growth axis `z`, or in the plane of the layers (as at
   normal incidence). The two couple the subbands differently
   (example 14).
-- **Depolarization shift** -- in a layer with many carriers the
+- **Depolarization shift**: in a layer with many carriers the
   absorption line sits above the bare subband spacing, because the
   oscillating charge screens itself (Allen, Tsui and Vinter, Solid
   State Commun. 20, 425 (1976); Ando, Fowler and Stern, Rev. Mod.
   Phys. 54, 437 (1982)).
-- **Rashba splitting** -- a spin splitting that grows linearly with
+- **Rashba splitting**: a spin splitting that grows linearly with
   momentum in structures without inversion symmetry.
-- **Strain / Bir-Pikus terms** -- how a stretched or squeezed crystal
+- **Strain / Bir-Pikus terms**: how a stretched or squeezed crystal
   shifts the bands, through **deformation potentials** D1..D6.
-- **Fermi-Dirac filling** -- how states are occupied at a given
+- **Fermi-Dirac filling**: how states are occupied at a given
   temperature. At zero temperature every state on one side of a
   dividing energy (the Fermi level) is full and every other state is
   empty; when warm, that edge is smeared out.
-- **Hermitian** -- the matrix property that guarantees real energies;
+- **Hermitian**: the matrix property that guarantees real energies;
   a correct Hamiltonian matrix must have it.
-- **Closed form / quadrature** -- a closed form is an exact formula; a
+- **Closed form / quadrature**: a closed form is an exact formula; a
   quadrature is a numerical integration, used here as an independent
   second calculation.
-- **Lorentzian** -- the standard bell-like shape of a broadened
+- **Lorentzian**: the standard bell-like shape of a broadened
   absorption line.
-- **Shubnikov-de Haas (SdH) oscillations** -- oscillations of the
+- **Shubnikov-de Haas (SdH) oscillations**: oscillations of the
   resistance in a magnetic field `B`, periodic in `1/B`. Each subband
   gives one **frequency** (in tesla), set by its hole density. The
   oscillations fade as the temperature rises, at a rate set by the
@@ -75,40 +75,40 @@ answer. Start with the [README](../README.md) for an overview and the
 
 ### Words for the nitride-stack part (new in 0.17.0)
 
-- **Polarization reference** -- polarization can only be computed
+- **Polarization reference**: polarization can only be computed
   relative to a crystal you call zero. The **H** reference is the
   layered hexagonal structure (each nitrogen halfway between two metal
   layers); the **ZB** reference is zinc blende. They give the same
   charge for a fully strained layer and differ once it relaxes.
-- **Relaxation r** -- the share of its mismatch to the layer below that
+- **Relaxation r**: the share of its mismatch to the layer below that
   a layer has given up: 0 is fully strained (coherent), 1 fully relaxed.
-- **Misfit dislocation** -- the line where an extra (or missing) half
+- **Misfit dislocation**: the line where an extra (or missing) half
   plane of atoms ends at an interface; it is how a layer relaxes. Its
   charge per length is **Lambda** (e/nm).
-- **Bare end, neutral, electron counting** -- three choices for Lambda:
+- **Bare end, neutral, electron counting**: three choices for Lambda:
   the full polarization charge of a crystal plane that just stops (what
   the H recipe assumes), zero (what the ZB recipe assumes), and the small
   charge left when the broken bonds are filled by the electron-counting
   rule (empty metal bonds, full nitrogen bonds).
-- **2DEG** -- two-dimensional electron gas, the electron sheet of a GaN
+- **2DEG**: two-dimensional electron gas, the electron sheet of a GaN
   transistor.
 
 ### Words for the device and phonon part (new in 0.18.0)
 
-- **Number set** (`parameter_set`) -- whose published polarization
+- **Number set** (`parameter_set`): whose published polarization
   numbers a layer uses. The charge at an interface is a small difference
   of two large numbers, so both sides should come from one set.
-- **Drift-diffusion** -- the standard model of current in a
+- **Drift-diffusion**: the standard model of current in a
   semiconductor: carriers drift in the electric field and spread out
   where their density changes.
-- **Quasi-Fermi level** -- the energy that sets the electron (or hole)
+- **Quasi-Fermi level**: the energy that sets the electron (or hole)
   density when a current flows; with no current it is the Fermi level.
-- **Quasi-equilibrium** -- the electrons keep the Fermi level of their
+- **Quasi-equilibrium**: the electrons keep the Fermi level of their
   contact while only the gate moves: the usual model of a C-V sweep.
-- **Recombination** -- an electron filling a hole. SRH (through a
+- **Recombination**: an electron filling a hole. SRH (through a
   defect level), radiative (giving light) and Auger (giving the energy
   to a third carrier) are included.
-- **Optical phonon** -- a vibration in which the two atoms of a cell
+- **Optical phonon**: a vibration in which the two atoms of a cell
   move against each other. In a polar crystal it carries an electric
   field. **TO** and **LO** are its transverse and longitudinal kinds; an
   **interface phonon** is one whose field is tied to an interface.
@@ -270,24 +270,24 @@ answers only the page it served (each start makes a random token).
 
 **Material parameters**
 
-- `WurtziteParameters` -- A1..A6, `delta1` (crystal-field splitting),
+- `WurtziteParameters`: A1..A6, `delta1` (crystal-field splitting),
   `delta2`, `delta3` (spin-orbit terms), `eps_r` (permittivity), a
   required `reference` string, and optional deformation potentials
   D1..D6.
-- `gan_rinke2008()`, `aln_rinke2008()` -- the two cited sets (next
-  section); `demo_single_band(A)` -- the synthetic test set.
+- `gan_rinke2008()`, `aln_rinke2008()`: the two cited sets (next
+  section); `demo_single_band(A)`: the synthetic test set.
 
 **Energy levels and wavefunctions**
 
-- `solve_subbands(p, z, kx, ky, potential, n_states, strain)` -- the
+- `solve_subbands(p, z, kx, ky, potential, n_states, strain)`: the
   top states of one material between hard walls, at any in-plane
   momentum; `assemble_hamiltonian` builds the matrix it solves.
   `HBAR2_OVER_2M0` is hbar^2/2m0 = 0.0380998 eV nm^2.
   `subband_energies` (new in 0.14.0) gives the same energies, bit for
   bit, without the envelopes.
-- `layered_profile(z, layers)` -- per-point materials and band edges
+- `layered_profile(z, layers)`: per-point materials and band edges
   from a list of `(thickness_nm, params, band_edge_eV)` layers.
-- `solve_heterostructure`, `assemble_heterostructure` -- the same for
+- `solve_heterostructure`, `assemble_heterostructure`: the same for
   layered stacks with finite barriers. The discretization keeps the
   matrix Hermitian for any profile, and each layer may carry its own
   strain. `heterostructure_energies` gives the energies alone.
@@ -302,15 +302,15 @@ answers only the page it served (each start makes a random token).
   factor per component before it is diagonalized, which makes a solve
   at finite momentum about twice as fast again, and the matrix is
   built without a Python loop over the grid.
-- `strain_blocks(p, strain)` -- the Bir-Pikus strain matrix for a
+- `strain_blocks(p, strain)`: the Bir-Pikus strain matrix for a
   symmetric 3 x 3 strain tensor (needs cited D1..D6). Every solver
   takes a `strain=` (or `strain_list=`) argument.
 
 **Self-consistency with the charge**
 
-- `solve_self_consistent(p, z, ps, ..., temperature_K, filling)` --
+- `solve_self_consistent(p, z, ps, ..., temperature_K, filling)`:
   hard walls; `solve_self_consistent_hetero(z, params_list, band_edge,
-  ps, eps_r, ..., sheet_z)` -- finite barriers. Both return a
+  ps, eps_r, ..., sheet_z)`: finite barriers. Both return a
   `SelfConsistentResult` with `z`, `potential`, `energies`,
   `envelopes`, `density`, `occupations`, `masses`, `iterations`,
   `residual`, `converged` (False when the loop ran out of iterations),
@@ -324,33 +324,33 @@ answers only the page it served (each start makes a random token).
 - In the finite-barrier loop, `eps_r` may be one value per grid point,
   and `sheet_z` says where the fixed negative charge that holds the gas
   sits (example 9).
-- `fill_subbands_thermal(energies, masses, ps, temperature_K)` --
+- `fill_subbands_thermal(energies, masses, ps, temperature_K)`:
   Fermi-Dirac filling of parabolic subbands in closed form;
-  `fill_subbands_kgrid(solve_at_k, ps, n_states, kmax, ...)` -- filling
+  `fill_subbands_kgrid(solve_at_k, ps, n_states, kmax, ...)`: filling
   from the full computed dispersion on a momentum grid (exact for
   parabolic subbands at any grid spacing; without in-plane
   anisotropic strain one direction, `ntheta=1`, is enough).
   `KB_EV_PER_K` is the Boltzmann constant in eV/K, computed from the
   exact SI values of k_B and e.
-- `sheet_density_from_cm2`, `sheet_density_to_cm2` -- lab units;
-  `energy_from_wavenumber`, `energy_to_wavenumber` -- eV and cm^-1.
+- `sheet_density_from_cm2`, `sheet_density_to_cm2`: lab units;
+  `energy_from_wavenumber`, `energy_to_wavenumber`: eV and cm^-1.
 
 **What the states are made of**
 
-- `band_character(envelopes, z)` -- HH, LH and CH fractions of each
-  state; `character_vs_k` -- the same along a momentum path;
-  `dominant_character` -- a one-word label; `CHARACTER_GROUPS` -- which
+- `band_character(envelopes, z)`: HH, LH and CH fractions of each
+  state; `character_vs_k`: the same along a momentum path;
+  `dominant_character`: a one-word label; `CHARACTER_GROUPS`: which
   of the six components belong to each group.
 
 **Dispersion, mass and transport ingredients**
 
-- `subband_dispersion` -- energies along an in-plane path;
-  `local_mass(kts, energies)` -- the local mass (a flat stretch gives
+- `subband_dispersion`: energies along an in-plane path;
+  `local_mass(kts, energies)`: the local mass (a flat stretch gives
   `inf`, on purpose).
-- `spin_splitting`, `splitting_vs_k` -- the splitting within each
+- `spin_splitting`, `splitting_vs_k`: the splitting within each
   Kramers pair.
-- `group_velocity` -- dE/dk (eV nm; divide by hbar for a velocity);
-  `dos_from_dispersion` -- the 2D density of states of falling,
+- `group_velocity`: dE/dk (eV nm; divide by hbar for a velocity);
+  `dos_from_dispersion`: the 2D density of states of falling,
   isotropic dispersions.
 - `cyclotron_mass(kts, energies, n_branch)` (new in 0.14.0) gives the
   cyclotron mass of a branch at the Fermi contour that holds
@@ -359,32 +359,32 @@ answers only the page it served (each start makes a random token).
 
 **Intersubband optics**
 
-- `dipole_matrix(z, envelopes)` -- `<f|z|i>` in nm;
-  `oscillator_strengths(energies, dip, mass_ratio)` -- strengths from
+- `dipole_matrix(z, envelopes)`: `<f|z|i>` in nm;
+  `oscillator_strengths(energies, dip, mass_ratio)`: strengths from
   the top subband.
-- `depolarization_shift`, `overlap_geometry_integral` -- the shifted
-  line and its geometry integral `S`; `isb_lineshape` -- a
+- `depolarization_shift`, `overlap_geometry_integral`: the shifted
+  line and its geometry integral `S`; `isb_lineshape`: a
   strength-weighted Lorentzian line shape at your measured linewidth
   (shape only; the absolute absorbance needs your optical geometry).
 - `level_transitions(z, energies, envelopes, initial, mass_ratio)`
-  (new in 0.15.0) -- `|z|^2`, the oscillator strength and `S` between
+  (new in 0.15.0): `|z|^2`, the oscillator strength and `S` between
   whole levels (summed over the final level, averaged over the initial
   one), which do not depend on how the solver picked the states of a
-  Kramers pair; `degenerate_levels(energies)` -- the grouping into
+  Kramers pair; `degenerate_levels(energies)`: the grouping into
   levels (example 12).
 - `velocity_matrix(z, params, envelopes, kx, ky, angle)` (new in
-  0.16.0) -- the in-plane velocity matrix elements `<f| dH/dk |i>`
+  0.16.0): the in-plane velocity matrix elements `<f| dH/dk |i>`
   (eV nm; divide by hbar for a velocity) along the direction `angle`;
   its diagonal is the exact slope dE/dk of each state.
   `inplane_transitions(z, params, energies, envelopes, kx, ky, angle,
-  initial)` -- the same level sums as `level_transitions`, for light
+  initial)`: the same level sums as `level_transitions`, for light
   polarized in the plane (example 14).
 
 **Parameter sensitivities and error budgets**
 
 - `parameter_sensitivities(z, params, band_edge, kx, ky, potential,
-  n_states, strain, sigmas, sigma_band_edge_scale)` (new in 0.15.0)
-  -- the exact derivative of every computed energy with respect to
+  n_states, strain, sigmas, sigma_band_edge_scale)` (new in 0.15.0):
+  the exact derivative of every computed energy with respect to
   A1..A6, `delta1`, `delta2`, `delta3` of every material
   (`PARAMETER_NAMES`) and to the size of the band-edge profile, and,
   with your parameter errors, the covariance of the energies (example
@@ -393,11 +393,11 @@ answers only the page it served (each start makes a random token).
 
 **Calibration from your own measurement**
 
-- `fit_band_offset`, `offset_sensitivity` -- example 6;
-  `sheet_density_from_shift` -- example 5.
-- `sheet_density_from_sdh`, `sdh_frequency` -- density from a
+- `fit_band_offset`, `offset_sensitivity`: example 6;
+  `sheet_density_from_shift`: example 5.
+- `sheet_density_from_sdh`, `sdh_frequency`: density from a
   Shubnikov-de Haas frequency and back (`H_OVER_E_T_NM2` is h/e in
-  T nm^2); `fit_sdh_mass` -- the cyclotron mass from the temperature
+  T nm^2); `fit_sdh_mass`: the cyclotron mass from the temperature
   damping, with `lk_thermal_factor` the damping factor itself
   (`LK_TESLA_PER_KELVIN` = 14.69 T/K); example 11.
   `fit_sdh_dingle` (new in 0.14.0) gives the quantum lifetime and the
@@ -408,14 +408,14 @@ answers only the page it served (each start makes a random token).
 
 **Rashba term**
 
-- `rashba_hamiltonian`, `rashba_splitting`, `rashba_spins` -- example 7.
+- `rashba_hamiltonian`, `rashba_splitting`, `rashba_spins`: example 7.
 
 Each function's docstring (`help(kpenvelope.solve_subbands)`, for
 example) gives its inputs, units and conventions.
 
 **Nitride stacks: interface charges (new in 0.17.0)**
 
-- `NitrideMaterial` -- one relaxed layer material: in-plane lattice
+- `NitrideMaterial`: one relaxed layer material, with its in-plane lattice
   constant `a` (nm, also the edge component `b` of its misfit lines),
   `P_H` (H-referenced spontaneous polarization), proper `e31`, `e33`,
   `c13_over_c33`, a required `reference`, and for the electron solver
@@ -425,18 +425,18 @@ example) gives its inputs, units and conventions.
   `POLARIZATION_SETS` holds the two shipped sets.
   `polarization_quantum(a)` and `zinc_blende_formal_polarization(a)`
   (3/4 of the quantum) give the reference charges.
-- `ingan(x)`, `inaln(x)`, `scaln(x)` and `gan(pset)` (new in 0.18.0)
-  -- relaxed In(x)Ga(1-x)N, In(x)Al(1-x)N, Sc(x)Al(1-x)N (0 <= x <=
+- `ingan(x)`, `inaln(x)`, `scaln(x)` and `gan(pset)` (new in 0.18.0):
+  relaxed In(x)Ga(1-x)N, In(x)Al(1-x)N, Sc(x)Al(1-x)N (0 <= x <=
   0.5) and the GaN partner of a set; `with_numbers(material, source,
   ...)` swaps any number of a record for yours and adds your source to
   its reference. Every record carries its `parameter_set`;
   `VURGAFTMAN2003` and `AMBACHER2021_SCALN` hold the copied tables.
 - `StackLayer(material, thickness, relaxation, donors, donor_depth,
-  acceptors, acceptor_depth)` -- one layer of a stack, listed bottom
+  acceptors, acceptor_depth)`: one layer of a stack, listed bottom
   first (acceptors are new in 0.18.0, for the drift-diffusion solver); `layer_strains` gives the
   mismatch, strain and in-plane lattice of every layer, each relaxed
   relative to the one below.
-- `interface_charges(layers, line_charge, reference)` -- an
+- `interface_charges(layers, line_charge, reference)`: an
   `InterfaceCharge` per interface: the charge in C/m^2, e/nm^2 and
   cm^-2, the mismatch, the misfit-line density and line charge, and the
   three terms of Eq. 2. `line_charge` is "bare", "neutral",
@@ -449,24 +449,24 @@ example) gives its inputs, units and conventions.
 
 **Nitride stacks: electron gases (new in 0.17.0)**
 
-- `solve_electrons(layers, phi_B, temperature_K, line_charge, ...)` --
+- `solve_electrons(layers, phi_B, temperature_K, line_charge, ...)`:
   self-consistent Schroedinger-Poisson electrons for the stack, with
   donors (complete or incomplete ionization), a pinned surface, a
   quantum window and an optional classical electron gas outside it.
   Returns an `ElectronResult` (band edge, densities, the 2DEG and the
   classical sheet densities, subband energies).
-- `fermi_dirac_half` -- F_1/2 and F_-1/2.
-- `two_carrier_hall`, `split_two_carrier` -- the single-field Hall pair
+- `fermi_dirac_half`: F_1/2 and F_-1/2.
+- `two_carrier_hall`, `split_two_carrier`: the single-field Hall pair
   of two parallel channels, and its exact inverse, to remove a parallel
   channel from a measurement.
 - `line_scattering_rate`, `line_charge_mobility_bound`,
-  `line_charge_from_mobility_drop` -- scattering of the electron sheet
+  `line_charge_from_mobility_drop`: scattering of the electron sheet
   by charged lines in the interface, and the line charge a measured
   mobility allows.
 
 **Devices: drift-diffusion and C-V (new in 0.18.0)**
 
-- `solve_drift_diffusion(layers, transport, top, bottom, ...)` -- the
+- `solve_drift_diffusion(layers, transport, top, bottom, ...)`: the
   steady state with electrons and holes (Fermi-Dirac or Boltzmann),
   donors and acceptors (complete or incomplete ionization), SRH,
   radiative and Auger recombination, optional generation, and ohmic or
@@ -475,37 +475,37 @@ example) gives its inputs, units and conventions.
   the charge on the top contact). `Transport` holds the mobilities, hole
   mass, lifetimes and recombination constants of a layer, with a
   required reference; `Contact` a contact.
-- `solve_quasi_equilibrium(layers, top, bottom, ...)` -- the
+- `solve_quasi_equilibrium(layers, top, bottom, ...)`: the
   semiconductor at the Fermi level of its bottom contact while the top
   metal is biased, with holes optional; bottom "ohmic" or "zero-field".
-- `iv_curve` and `cv_curve` -- current and quasi-static capacitance
-  sweeps, warm-started from point to point; `cv_curve_quantum` -- the
-  C-V sweep with quantum electrons (`solve_electrons` at every voltage); `bernoulli` -- the stable
+- `iv_curve` and `cv_curve`: current and quasi-static capacitance
+  sweeps, warm-started from point to point; `cv_curve_quantum`: the
+  C-V sweep with quantum electrons (`solve_electrons` at every voltage); `bernoulli`: the stable
   Bernoulli function of the fluxes.
 
 **Measured data, design, leakage and 2D (new in 0.18.0)**
 
 - `fit_measurements(build, start, cv, sheet, fixed, bounds, method,
-  lengths)` -- fit the unknowns of one sample to its measured C-V curve
+  lengths)`: fit the unknowns of one sample to its measured C-V curve
   and/or Hall density; returns a `MeasurementFit` (values, errors,
   correlations, the fitted curve, warnings). `correlation_warnings`
   gives the sentences.
 - `find_designs(build, variables, targets, ...)`, `design_error_bars`,
-  `threshold_voltage`, `sheet_density` -- the design finder and its
+  `threshold_voltage`, `sheet_density`: the design finder and its
   definitions; returns `Design`s.
 - `richardson_constant`, `richardson_velocity`,
   `thermionic_emission_current`, `wkb_transmission`,
-  `tsu_esaki_current`, `gate_leakage` -- current over and through
+  `tsu_esaki_current`, `gate_leakage`: current over and through
   barriers; `Contact(..., thermionic=True)` uses thermionic emission at
   a metal in `solve_drift_diffusion`.
-- `solve_cross_section`, `cv_cross_section`, `Gate`, `device_grid` --
+- `solve_cross_section`, `cv_cross_section`, `Gate`, `device_grid`:
   the 2D cross-section (`CrossSection`); `fit_least_squares` gains
   `difference="forward"` for expensive models.
 
 **Devices in 2D and 3D, traps and heat (new in 0.19.0; need SciPy)**
 
 - `Device(layers, width, electrodes, mobility, surface, traps, depth,
-  ...)` -- drift-diffusion of the whole device on a tensor-product grid,
+  ...)`: drift-diffusion of the whole device on a tensor-product grid,
   2D (x, z) or, with `depth`, 3D (x, y, z); `solve(bias, guess,
   thermal)`, `sweep(electrode, values, bias)`, `equilibrium()`,
   `transient(start, bias, times, rise_time, initial_occupancy)`,
@@ -525,23 +525,23 @@ example) gives its inputs, units and conventions.
 
 **Speed, breakdown, pulses, tunneling, hot electrons and shapes (new in 0.20.0)**
 
-- `Electrode(..., resistance=)` -- a series resistor at a terminal
+- `Electrode(..., resistance=)`: a series resistor at a terminal
   (contact or gate metal); the solve returns the contact voltages in
   `DeviceState.internal`.
-- `Device.small_signal(state, frequencies)` -- the admittance matrix of
+- `Device.small_signal(state, frequencies)`: the admittance matrix of
   all terminals; `with_series`, `two_port` and `rf_figures` give the
   common-source two-port, h21, Mason's U, f_T and f_max (crossing and
   20 dB-per-decade readings).
-- `Device.pulse(bias, times, thermal)` and `solve_heat_transient` --
+- `Device.pulse(bias, times, thermal)` and `solve_heat_transient`:
   heat that changes in time, with heat capacities in `ThermalMaterial`
   (`density`, `cp_a`, `cp_b`).
-- `Ionization` and `IMPACT_GAN` -- impact ionization, inside the
+- `Ionization` and `IMPACT_GAN`: impact ionization, inside the
   drift-diffusion solve (`Device(..., ionization=)`) or afterwards along
   a field line (`ionization_integral`, `breakdown_voltage`); `where`
   limits it to chosen layers.
-- `Device.gate_tunneling(state)` -- Tsu-Esaki current with WKB
+- `Device.gate_tunneling(state)`: Tsu-Esaki current with WKB
   transmission, column by column under a gate.
-- `Device.electron_temperature(state, tau_energy)` -- the electrons'
+- `Device.electron_temperature(state, tau_energy)`: the electrons'
   energy balance.
 - `Dielectric` films on top (`cap=`), `Region` boxes cut out of the
   semiconductor (`regions=`), electrodes as metal boxes (`z0`, `z1`),
@@ -550,15 +550,15 @@ example) gives its inputs, units and conventions.
 
 **Hot electrons, band steps, tunneling, breakdown, process and meshes (new in 0.21.0)**
 
-- `Device.solve(..., energy_relaxation=tau)` -- the electrons' energy
+- `Device.solve(..., energy_relaxation=tau)`: the electrons' energy
   balance solved with the currents (hydrodynamic model); the state carries
   `electron_temperature`.
-- `Device(..., heterojunctions="thermionic")` -- thermionic emission over
+- `Device(..., heterojunctions="thermionic")`: thermionic emission over
   abrupt band steps, for electrons and holes.
-- `TunnelBarrier(layer)` in `Device(tunnel_barriers=[...])` -- Tsu-Esaki
+- `TunnelBarrier(layer)` in `Device(tunnel_barriers=[...])`: Tsu-Esaki
   tunneling and emission across a layer, coupled into the solve (also
   between a channel and a gate on top).
-- `BandToBand(reference)` in `Device(band_to_band=)` -- Kane's
+- `BandToBand(reference)` in `Device(band_to_band=)`: Kane's
   band-to-band generation.
 - `Device.breakdown_by_current`, `Device.field_check` (peak field per
   material against critical fields you give), `Device.thermal_runaway`.
@@ -570,7 +570,7 @@ example) gives its inputs, units and conventions.
 
 **Temperature, tunnel diodes, meshes and process shapes (new in 0.22.0)**
 
-- `Device(..., temperature_model="full")` -- the lattice temperature
+- `Device(..., temperature_model="full")`: the lattice temperature
   also sets the carrier statistics: kT, the densities of states (as
   T^(3/2)), the band gap (with `band_gap_temperature=Varshni(alpha,
   beta, conduction_share, reference)`, one for all layers or a dict by
@@ -578,12 +578,12 @@ example) gives its inputs, units and conventions.
   push of a temperature gradient (thermoelectric currents). The default,
   `"mobility"`, is the earlier model, where only the mobility follows
   the temperature.
-- `Device.solve(..., lattice_temperature=T)` -- a lattice temperature you
+- `Device.solve(..., lattice_temperature=T)`: a lattice temperature you
   set (one value, or one per node) instead of one from the heat equation.
-- `Device.solve(..., energy_relaxation=tau, thermal=model)` -- hot
+- `Device.solve(..., energy_relaxation=tau, thermal=model)`: hot
   electrons and self-heating together. The lattice gets the electrons'
   heat where they cool down (`DeviceState.lattice_heat`).
-- `BandToBand(..., model="nonlocal")` -- electrons tunnel from the
+- `BandToBand(..., model="nonlocal")`: electrons tunnel from the
   valence band at one place to the conduction band at another, along the
   grid's vertical lines. It works in both directions: it makes pairs in
   reverse bias and removes them in forward bias, which gives the current
@@ -593,8 +593,8 @@ example) gives its inputs, units and conventions.
   region needs a thermal material, the substrate goes into the mesh),
   `pulse`, `tunnel_barriers=` (the barrier meshed in vertical columns),
   `temperature_model` and `band_gap_temperature`.
-- `process.Structure(width, z_bottom, z_top, h, substrate, substrate_top)`
-  -- a cross-section built step by step on square cells:
+- `process.Structure(width, z_bottom, z_top, h, substrate, substrate_top)`:
+  a cross-section built step by step on square cells:
   `deposit(material, thickness, mode="conformal" or "directional",
   window=, semiconductor=, donors=, acceptors=)`, `etch(rates, time,
   mode="isotropic" or "directional", window=)`, `oxidize(material,
@@ -609,7 +609,7 @@ example) gives its inputs, units and conventions.
 
 **Peltier heat, tunneling with heat, tunneling on meshes (new in 0.23.0)**
 
-- `Device(..., heat_model="thermoelectric")` (also `MeshDevice`) -- the
+- `Device(..., heat_model="thermoelectric")` (also `MeshDevice`): the
   heat source includes the Peltier and Thomson heat: each carrier flow
   carries the heat Pi = kT (5/2 + ln(N_c / n)) per electron (and the
   same with N_v / p for holes), Pi being the package's own thermoelectric
@@ -623,11 +623,11 @@ example) gives its inputs, units and conventions.
   straight parallel lines across the mesh, `direction=(dx, dz)` (default
   `(0, 1)`, vertical) and `path_spacing` (nm, default the median edge
   length). On a tensor grid the paths stay the grid's columns.
-- `nitride.gap_shift(alloy, x, conduction_share)` -- how the gap of
+- `nitride.gap_shift(alloy, x, conduction_share)`: how the gap of
   GaN, AlN, InN, AlGaN, InGaN or InAlN changes with temperature, from
   the same cited Varshni numbers as `algan`, `ingan` and `inaln`. Use it
   as `band_gap_temperature` (one per layer).
-- `Device.thermal_runaway(..., stop_above=T)` -- stop the sweep once the
+- `Device.thermal_runaway(..., stop_above=T)`: stop the sweep once the
   hottest point passes T (the result's `too_hot` says where).
 - The app: a Process steps tab, a thermal runaway search, band-to-band
   tunneling in the I-V sweep, and in the Transistor tab the full
@@ -664,12 +664,12 @@ example) gives its inputs, units and conventions.
 
 **NEGF with phonons that take and give energy (new in 0.36.0)**
 
-- `Device.negf(..., phonon_energy=hw, phonon_coupling=C)` -- the channel
+- `Device.negf(..., phonon_energy=hw, phonon_coupling=C)`: the channel
   electrons (or holes) emit and absorb phonons of energy hw (eV) with a
   local coupling C (eV^2 nm^2), in every subband; `negf["phonon_power"]`
   is the heat they leave in the crystal (W/mm) (example 80). Not with
   `scattering_time` or `coupled_modes`.
-- `negf.phonon_transport(chain, FS, FD, kT, phonon_eV, coupling, ...)` --
+- `negf.phonon_transport(chain, FS, FD, kT, phonon_eV, coupling, ...)`:
   one chain with these phonons: the self-consistent Born approximation,
   the motion across the width on a grid (for every total energy, the
   energies along the chain from -inf to it), total energies on steps
@@ -677,7 +677,7 @@ example) gives its inputs, units and conventions.
   power to the phonons from the contacts and from the emission and
   absorption, and each site's electrons and states per energy.
 - `negf.phonon_coupling_for_mobility(mobility_cm2Vs, mass, phonon_eV,
-  temperature_K, fermi_eV=None)` -- the coupling that gives a uniform 2D
+  temperature_K, fermi_eV=None)`: the coupling that gives a uniform 2D
   gas that mobility, from the Boltzmann equation with the same
   scattering (closed form for a thin gas; with Fermi-Dirac filling at a
   Fermi level fermi_eV above the band bottom).
@@ -714,7 +714,7 @@ example) gives its inputs, units and conventions.
 **Phonons of many layers, oxide shaped by its flow (new in 0.34.0)**
 
 - `Subbands.layered_phonons(interfaces, materials, temperature_K=None,
-  screening=False, q_range=(1e-4, 30.0), q_points=120)` -- the polar
+  screening=False, q_range=(1e-4, 30.0), q_points=120)`: the polar
   phonons of a stack of isotropic layers with any number of boundaries
   (thin spacers, wells, caps), each layer given as (phonon_eV,
   eps_static, eps_high), lowest first, the lowest and highest
@@ -727,13 +727,13 @@ example) gives its inputs, units and conventions.
   boundary it gives `interface_phonons`, with one material
   `polar_optical`.
 - `kpenvelope.scattering.layer_modes(z, weights, A, interfaces,
-  materials, q)` -- the modes at one q: [(energy eV, weight on each
+  materials, q)`: the modes at one q, as [(energy eV, weight on each
   column of A)]. The boundary-mode energies are the roots of a polynomial
   in w^2 of degree 2 (layers - 1) (the dispersion with its denominators
   cleared); each weight is a contour integral of the potential around
   its pole, and poles closer than 1e-5 eV (thick layers at large q) are
   taken together in one contour.
-- `Structure.oxidize(..., mode="2d", viscosity=..., shape="flow")` -- the
+- `Structure.oxidize(..., mode="2d", viscosity=..., shape="flow")`: the
   new oxide goes where its computed flow carries it: the open gas cells
   next to the oxide fill with what flows out through each face and turn
   into oxide when full (example 77). The default `shape="volume"` keeps
@@ -746,15 +746,15 @@ example) gives its inputs, units and conventions.
 
 **Springy oxide, masks that bend, negative ions (new in 0.33.0)**
 
-- `Structure.stokes(..., shear_modulus={material: G}, dt=, history=)` --
+- `Structure.stokes(..., shear_modulus={material: G}, dt=, history=)`:
   Maxwell viscoelastic flow, one backward-Euler step dt at a time
   (eta' = eta G dt / (eta + G dt) and the share eta / (eta + G dt) of the
   old stress kept); a material with a modulus but no viscosity is an
   elastic solid. The result has `tau` for the next step.
-- `Structure.oxidize(..., mode="2d", viscosity=..., shear_modulus=...)` --
+- `Structure.oxidize(..., mode="2d", viscosity=..., shear_modulus=...)`:
   the oxidation with that flow, the stress carried with the cells
   (example 74).
-- `plasma.Species(charge=-1)` -- negative ions (no wall loss), electrons
+- `plasma.Species(charge=-1)`: negative ions (no wall loss), electrons
   from quasi-neutrality; `GlobalPlasma.solve(guess=result)` starts from a
   nearby solution (example 75).
 - The app: `modulus=` and `modulus_X=` in the oxidize step of Process
@@ -762,20 +762,20 @@ example) gives its inputs, units and conventions.
 
 **Scattering in coupled mode space, NEGF on meshes (new in 0.32.0)**
 
-- `Device.negf(..., coupled_modes=M, scattering_time=tau)` -- coupled
+- `Device.negf(..., coupled_modes=M, scattering_time=tau)`: coupled
   mode space with Buttiker probes: one probe per column, joined to each
   of its modes above that mode's bottom, with one Fermi level (example
   73). `negf.Slab(..., eta=None)` takes the probes' broadening, and
   `negf.slab_transport` then returns the probes' levels (`probe_F`) and
   the current at both ends (`I`, `I_source`).
-- `MeshDevice.negf` and `MeshDevice.ballistic_current` -- the same as
+- `MeshDevice.negf` and `MeshDevice.ballistic_current`: the same as
   on a tensor grid, on the QuantumChannel's lines through the mesh.
 - The app: the wave current can let levels mix and scatter at once.
 
 **Interface phonons, a plasma model, levels that mix in the app (new in 0.31.0)**
 
 - `Subbands.interface_phonons(z_interface, below, above,
-  temperature_K=None, screening=False)` -- the polar phonons of a
+  temperature_K=None, screening=False)`: the polar phonons of a
   heterostructure with one interface, in the dielectric continuum model
   for isotropic materials, each side given as (phonon_eV, eps_static,
   eps_high): the half-space LO modes of the two sides and the interface
@@ -785,9 +785,9 @@ example) gives its inputs, units and conventions.
   `hw`). `Subbands.mobility` now takes phonons of several energies on one
   energy grid, splitting a mode between the two nearest grid energies so
   that its weight and mean energy are kept (example 71).
-- `kpenvelope.scattering.interface_modes(below, above)` -- the energies
+- `kpenvelope.scattering.interface_modes(below, above)`: the energies
   (eV) and couplings of the interface modes of one interface.
-- `kpenvelope.plasma` -- `Species(name, mass_amu, charge=0, wall=0,
+- `kpenvelope.plasma`: `Species(name, mass_amu, charge=0, wall=0,
   wall_products=None)`, `Reaction(reactants, products, A, reference, b=0,
   C=0, energy_eV=0, elastic=False)` with k = A T_e^b exp(-C / T_e),
   `GlobalPlasma(species, reactions, radius_m, length_m, power_W, feed,
@@ -806,7 +806,7 @@ example) gives its inputs, units and conventions.
 
 **Screening by every pair of subbands, the app catches up (new in 0.30.0)**
 
-- `Subbands(..., screening="full")` -- the static dielectric matrix of
+- `Subbands(..., screening="full")`: the static dielectric matrix of
   all pairs of subbands (T. Ando, A. B. Fowler and F. Stern, Rev. Mod.
   Phys. 54, 437 (1982), doi:10.1103/RevModPhys.54.437) screens the
   ionized impurities and the roughness: V_ij = sum_kl [eps^-1]_ij,kl
@@ -851,7 +851,7 @@ example) gives its inputs, units and conventions.
 **Polar optical phonons, meshes that adapt, Fermi-Dirac thermoelectric effects (new in 0.28.0)**
 
 - `Subband.polar_optical(phonon_eV, eps_static, eps_high, temperature_K=None,
-  screening=False)` -- polar optical (LO) phonon scattering through the
+  screening=False)`: polar optical (LO) phonon scattering through the
   Froehlich coupling, with the subband's own form factor. It is inelastic,
   so `Subband.mobility` then solves the linearized Boltzmann equation of
   the subband exactly on an energy grid in steps of a fraction of the
@@ -861,16 +861,16 @@ example) gives its inputs, units and conventions.
   `rate(E, quantum=True)` is the out-scattering rate; `lifetimes` gives
   the quantum lifetime and no transport lifetime for it. The GaN numbers
   are in `kpenvelope.phonons.GAN_BARKER1973` (example 66).
-- `kpenvelope.mesh.recovered_hessian(mesh, values)` -- the second
+- `kpenvelope.mesh.recovered_hessian(mesh, values)`: the second
   derivatives of a nodal field, from a least-squares quadratic through
   the two rings of neighbors of every node (exact for quadratics).
 - `kpenvelope.mesh.size_from_solution(mesh, values, tolerance, h_min,
-  h_max, grading=0.3)` -- a size field for `quality_mesh` that puts the
+  h_max, grading=0.3)`: a size field for `quality_mesh` that puts the
   error of linear interpolation of `values` near `tolerance`
   everywhere (h = sqrt(8 tolerance / |largest second derivative|)),
   limited in how fast it grows; mesh, solve, and mesh again (example 67).
 - `Device(..., thermoelectric="fermi-dirac")` (also `MeshDevice`; needs
-  `statistics="fermi"`) -- the thermal diffusion of the current and the
+  `statistics="fermi"`): the thermal diffusion of the current and the
   Peltier heat of a degenerate gas: Gamma = -mu n [grad F + k G grad T],
   Pi = kT G, G = (5/2) F_3/2(eta) / F_1/2(eta) - eta (constant
   scattering time), in place of the non-degenerate G = 5/2 - ln(n /
@@ -883,14 +883,14 @@ example) gives its inputs, units and conventions.
 
 **Coupled modes and holes in NEGF, a quality mesh generator, scattering lifetimes (new in 0.27.0)**
 
-- `Device.negf(..., coupled_modes=M)` -- NEGF in coupled mode space: the
+- `Device.negf(..., coupled_modes=M)`: NEGF in coupled mode space, with the
   lowest M states of every column between the contacts, joined by their
   overlaps, so electrons change subband where the channel's profile
   across it changes (R. Venugopal, S. Goasguen, S. Datta and M. S.
   Lundstrom, J. Appl. Phys. 95, 292 (2004), doi:10.1063/1.1631754).
   With M equal to the nodes of a column it is the full 2D problem. The
   columns must share their z nodes; ballistic only.
-- `Device.negf(..., carrier="holes")` -- the same for the holes of a
+- `Device.negf(..., carrier="holes")`: the same for the holes of a
   QuantumChannel with `holes=(m_z, m_inplane, ...)`: one band, m_z
   across the channel, m_inplane along x and the width. Results as for
   electrons, with `hole_subbands` and `hole_sheet_cm2` in `quantum` and
@@ -902,14 +902,14 @@ example) gives its inputs, units and conventions.
   Sancho, J. M. Lopez Sancho and J. Rubio, J. Phys. F 15, 851 (1985),
   doi:10.1088/0305-4608/15/4/009).
 - `kpenvelope.mesh.quality_mesh(regions, h=None, min_angle=25,
-  max_points=200000)` -- a triangle mesh of regions given as polygons,
+  max_points=200000)`: a triangle mesh of regions given as polygons,
   by Delaunay refinement (J. Ruppert, J. Algorithms (1995)):
   every boundary and interface segment is an edge, no node lies in a
   segment's diametral circle, the smallest angle is at least
   `min_angle` (up to 34 degrees; sharp input corners keep their angle),
   and no edge is longer than `h` (a number or a function h(x, z)).
 - `kpenvelope.scattering.Subband(z, psi2, mass, eps_r, fermi=None,
-  sheet_cm2=None, temperature_K=300, weights=None, screening=True)` --
+  sheet_cm2=None, temperature_K=300, weights=None, screening=True)`:
   scattering rates of one subband on its own envelope, with your material
   numbers: `acoustic(D, density, sound_velocity)` (deformation potential,
   equipartition), `alloy(x, potential, cell_volume, mask)`,
@@ -938,7 +938,7 @@ example) gives its inputs, units and conventions.
 
 - `Device.negf(bias, source="source", drain="drain", dx=0.5,
   scattering_time=None, guess=None, energy_step=None, emax_kT=15,
-  energy_rtol=1e-3, tol=1e-4, max_outer=100)` -- the channel electrons
+  energy_rtol=1e-3, tol=1e-4, max_outer=100)`: the channel electrons
   by non-equilibrium Green's functions, self-consistent with the
   potential (uncoupled mode space: each subband of the QuantumChannel's
   columns between the contacts is a 1D chain along x, `dx` nm apart, with
@@ -951,16 +951,16 @@ example) gives its inputs, units and conventions.
   currents, `quantum` the subbands and sheets, and `negf` the current
   per subband, the subband profiles, the transmissions, the iterations
   and the probes' Fermi levels.
-- `kpenvelope.negf` -- the pieces: `Chain(U, mass, a, eta=None)` (a 1D
+- `kpenvelope.negf` holds the pieces: `Chain(U, mass, a, eta=None)` (a 1D
   chain between two leads, `solve(E)` for the transmission and the
   contacts' spectral functions), `lead_self_energy`, `energy_grid`,
   `adaptive_energies` (Simpson against trapezoid refinement), and
   `chain_transport(chain, FS, FD, kT, ...)` (density and current of one
   subband, free along the width, with probes if the chain has them).
 - `QuantumChannel(..., line_spacing=None)` and `MeshDevice(...,
-  quantum=)` -- the quantum channel on a triangle mesh, along vertical
+  quantum=)`: the quantum channel on a triangle mesh, along vertical
   lines `line_spacing` nm apart through the mesh.
-- `kpenvelope.bca` -- implant ranges by binary-collision Monte Carlo:
+- `kpenvelope.bca`: implant ranges by binary-collision Monte Carlo:
   `Target(elements, atoms_cm3, reference)` with `Element(Z, mass,
   fraction)`; `simulate(Z1, M1, energy_eV, target, n_ions=2000,
   tilt_deg=0, seed=0, electronic_scale=1, electronic=None)` returns a
@@ -973,20 +973,20 @@ example) gives its inputs, units and conventions.
   length are the ZBL universal ones (Ziegler, Biersack and Littmark,
   1985); the method is that of TRIM (Nucl. Instrum. Methods 174, 257
   (1980), doi:10.1016/0029-554x(80)90440-1).
-- `Implant(..., depth_profile=(depths_nm, density_per_nm))` -- a
+- `Implant(..., depth_profile=(depths_nm, density_per_nm))`: a
   tabulated depth profile in place of the Gaussian.
 - `EtchKinetics(neutral_flux, ion_flux, site_density, sticking,
   ion_yield, atoms_cm3, reference, sputter_yield=None, thermal_rate=None,
   neutral_exponent=1, ion_exponent=100)` with `Structure.kinetic_rates(kin)`
   (fluxes, coverage and speed of every exposed face) and
-  `Structure.plasma_etch(kin, time)` -- etching by ions and a reactive gas
+  `Structure.plasma_etch(kin, time)`: etching by ions and a reactive gas
   together, with aspect-ratio dependent etching from the neutrals' and
   ions' transport (R. A. Gottscho, C. W. Jurgensen and D. J. Vitkavage,
   J. Vac. Sci. Technol. B 10, 2133 (1992), doi:10.1116/1.586180).
-- `Structure.stokes(viscosity, source=None, gas_ratio=1e-4)` -- the slow
+- `Structure.stokes(viscosity, source=None, gas_ratio=1e-4)`: the slow
   viscous flow of the cross-section and its stresses (Pa).
   `Structure.oxidize(..., mode="2d", viscosity=, stress_volume_nm3=,
-  temperature_K=, flow_every=1)` -- oxidation with the oxide's flow
+  temperature_K=, flow_every=1)`: oxidation with the oxide's flow
   (`oxide_stress` keeps its state) and a reaction rate that follows the
   stress normal to the interface (D.-B. Kao, J. P. McVittie, W. D. Nix
   and K. C. Saraswat, IEEE Trans. Electron Devices 35, 25 (1988),
@@ -994,25 +994,25 @@ example) gives its inputs, units and conventions.
 
 **Quantum holes, ballistic limit, bouncing particles (new in 0.25.0)**
 
-- `QuantumChannel(..., holes=(m_z, m_inplane, reference), electrons=True)`
-  -- holes as quantum states too (one band, your masses with their
+- `QuantumChannel(..., holes=(m_z, m_inplane, reference), electrons=True)`:
+  holes as quantum states too (one band, your masses with their
   source); `DeviceState.quantum` then also holds `hole_subbands`,
   `hole_sheet_cm2` and `hole_potential`.
 - The quantum channel now runs together with band-to-band tunneling
   (the tunneling sees the real bands).
-- `Device.ballistic_current(state, source, drain)` -- the ballistic limit
+- `Device.ballistic_current(state, source, drain)`: the ballistic limit
   of the current through the channel's subbands (top-of-the-barrier
   model), with the current per subband.
-- `Structure.view_factors()` -- the diffuse view factors between all
+- `Structure.view_factors()`: the diffuse view factors between all
   exposed faces; `deposit(..., mode="flux", sticking=)` and
-  `etch(..., mode="flux", sticking=)` -- particles that do not stick are
+  `etch(..., mode="flux", sticking=)`: particles that do not stick are
   re-emitted by the cosine law and land elsewhere.
 - The app: `sticking=` in the flux steps of Process steps.
 
 **Quantum channel, line-of-sight process steps, 2D oxidation (new in 0.24.0)**
 
 - `QuantumChannel(window, x_range=None, n_states=400, tol=1e-5,
-  max_outer=200, max_shift=1.0)` in `Device(quantum=...)` -- electrons
+  max_outer=200, max_shift=1.0)` in `Device(quantum=...)`: electrons
   inside the window (z_min, z_max in nm) as quantum states: along every
   grid column the one-band Schroedinger equation with the layer masses,
   filled with the local electron quasi-Fermi level, fed back into the
@@ -1024,17 +1024,17 @@ example) gives its inputs, units and conventions.
   `pulse` keep the quantum potential of their starting state. Tensor
   grids only; not together with `band_to_band`, with tunnel barriers or
   thermionic band steps inside the window.
-- `device.column_states(z, ec, mass, n_states, z_left, z_right)` -- the
+- `device.column_states(z, ec, mass, n_states, z_left, z_right)`: the
   eigenstates of one column on any grid.
-- `Structure.fluxes(exponent)` -- the flux of particles from above onto
+- `Structure.fluxes(exponent)`: the flux of particles from above onto
   every exposed face, relative to a flat open surface, with the in-plane
   angular distribution cos^exponent (1: a gas at rest; large: an ion
   beam) and exact shadowing by the cells.
 - `Structure.etch(rates, time, mode="flux", exponent=, beams=)` and
-  `Structure.deposit(material, thickness, mode="flux", exponent=)` --
+  `Structure.deposit(material, thickness, mode="flux", exponent=)`:
   etching and deposition at those fluxes (narrow openings etch and fill
   more slowly; `beams` combines a gas and a beam).
-- `Structure.oxidize(..., mode="2d")` -- the oxidant diffuses through
+- `Structure.oxidize(..., mode="2d")`: the oxidant diffuses through
   the oxide in two dimensions, so oxide grows under mask edges (LOCOS)
   and on trench walls.
 - The app: in the Transistor tab, "treat the channel electrons as
@@ -1043,43 +1043,43 @@ example) gives its inputs, units and conventions.
 
 **Phonons (new in 0.18.0)**
 
-- `PolarPhonons` -- the E1 and A1 TO and LO phonons and high-frequency
+- `PolarPhonons`: the E1 and A1 TO and LO phonons and high-frequency
   dielectric constants of one wurtzite material (with a reference), its
   dielectric functions and Lyddane-Sachs-Teller static constants;
   `GAN_BARKER1973` is the shipped GaN record.
 - `single_interface_modes(m1, m2)` and `slab_modes(slab, outside, d,
-  q)` -- interface phonons of one interface and of a slab in the
-  dielectric continuum model, for uniaxial media; `frohlich_constant`
-  -- the Froehlich electron-LO-phonon coupling constant.
+  q)`: interface phonons of one interface and of a slab in the
+  dielectric continuum model, for uniaxial media; `frohlich_constant`:
+  the Froehlich electron-LO-phonon coupling constant.
 
 **The misfit-line charge (new in 0.18.0)**
 
-- `PUBLISHED_CONSTRAINTS` -- the published numbers that bear on the line
+- `PUBLISHED_CONSTRAINTS`: the published numbers that bear on the line
   charge, each a `Constraint` with its source and assumptions.
-- `combine_line_charge(constraints)` -- one estimate from Gaussian
+- `combine_line_charge(constraints)`: one estimate from Gaussian
   estimates and upper limits, in closed form (`LineChargePosterior`).
-- `plan_holography`, `plan_sum_rule`, `line_charge_error_from_density`
-  -- the error a planned measurement would give.
+- `plan_holography`, `plan_sum_rule`, `line_charge_error_from_density`:
+  the error a planned measurement would give.
 
 **The app (new in 0.18.0)**
 
-- `kpenvelope-app` (or `python -m kpenvelope.gui`) -- the app in your
+- `kpenvelope-app` (or `python -m kpenvelope.gui`): the app in your
   browser; `kpenvelope.gui.api` holds its calculations as plain
   functions, and `kpenvelope.gui.make_server` its local server.
 
 **Error bars and fits (new in 0.17.0)**
 
-- `propagate(func, values, sigmas, method)` -- the error of any
+- `propagate(func, values, sigmas, method)`: the error of any
   calculation from the errors of its inputs, to first order (with an
   error budget and optional correlations) or by Monte Carlo (with
   percentiles and optional bounds). Returns a `Propagation`.
-- `fit_least_squares(model, x, y, theta0, y_sigma, x_sigma)` --
+- `fit_least_squares(model, x, y, theta0, y_sigma, x_sigma)`:
   weighted least squares (Levenberg-Marquardt), with errors in the
   settings as well as the readings (orthogonal-distance regression);
   error scale from the scatter when no reading errors are given.
   Returns a `FitResult`.
-- `fit_interface_series(build_layers, settings, sheet_measured, ...)`
-  -- the calibration charge and misfit-line charge that reproduce a
+- `fit_interface_series(build_layers, settings, sheet_measured, ...)`:
+  the calibration charge and misfit-line charge that reproduce a
   measured series, each prediction a full `solve_electrons` run.
 
 ## Cited parameter sets
@@ -1250,7 +1250,7 @@ carry its error with `propagate`.
 - the momentum-grid filler, or a loop with `filling="kgrid"`, finds
   holes still present at the edge of its grid (at T = 0 an occupied
   state at `kmax`; at T > 0 an occupation above 1e-4 on the outer
-  ring) -- increase `kmax`;
+  ring): increase `kmax`;
 - momenta are negative, or `local_mass` gets fewer than two points,
   momenta that do not increase, or a row count that does not match;
 - `dos_from_dispersion` gets a dispersion that does not fall
