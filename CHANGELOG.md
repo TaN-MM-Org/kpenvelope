@@ -4,6 +4,51 @@ Every physical claim added in any release is pinned by a test against
 an exact result; the release notes on GitHub carry the full anchor
 lists.
 
+## 0.39.0 (2026-12-05)
+
+Low-temperature transport of two-dimensional hole gases
+(`kpenvelope.disorder`), following the letter "Mg-capped GaN hole gases
+sit among neutral Mg at the two-dimensional metal-insulator crossover"
+and its Supplemental Material (manuscript, 2026), which cite kpenvelope.
+No earlier result changes.
+
+### Added
+
+- Exact two-dimensional scattering: `phase_shifts_2d` (the radial
+  equation integrated outward and matched to Bessel functions, no Born
+  approximation), `cross_sections_2d` (total, transport, spin flip),
+  `profile_potential` (a centre seen through the gas's profile), and
+  NumPy-only `bessel_j`, `bessel_y`.
+- The neutral acceptor: `NEUTRAL_ACCEPTOR_WELLS` (singlet and triplet
+  wells fitted to electron-hydrogen scattering),
+  `neutral_acceptor_scattering`, `acceptor_radius`,
+  `acceptor_radius_from_level`.
+- Rates and bounds: `erginsoy_rate`, `neutral_impurity_conductance`
+  (g = pi p / (10 a_B N)), `quantum_limit_conductance` (g = pi p / (2 n)
+  and the mobility e / (4 hbar n)), `conductance_from_rate`,
+  `alloy_scattering_rate`.
+- Quantum corrections: `interference_correction` (Hikami-Larkin-Nagaoka
+  at zero field, with spin flips), `dephasing_rate`, `spin_orbit_ratio`,
+  `interaction_correction` (the ballistic and diffusive limits of Zala,
+  Narozhny and Aleiner), `fermi_liquid_K`,
+  `critical_fermi_liquid_constant`.
+- `mobility_edge_conductance`, `edge_thermopower` (Mott's mobility
+  edge at fixed density), `fit_scaling_law` (`ScalingFit`).
+- `hole_gas_numbers`, `two_band_hall_ratio`, `parallel_path_hall_ratio`,
+  `patchy_hall_ratio`, `poole_frenkel_lowering`.
+- Examples 84 and 85 in `docs/examples.md`.
+- Anchors (`tests/test_v039.py`): Bessel functions against printed
+  values, the Wronskian and SciPy; phase shifts against the exact disk
+  solution (1e-11), a hard wall and the Born limit; cross sections
+  against direct angular integrals; the bound state of the singlet well
+  and the numbers of the letter; and its prediction for the gas of
+  Pardon et al.
+
+### Changed
+
+- `docs/checks.md` gives the current number of tests (452); it still
+  said 357, the count of version 0.26.0.
+
 ## 0.38.1 (2026-12-03)
 
 Documentation, and one test made robust (below); no code, results or

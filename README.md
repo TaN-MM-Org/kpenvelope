@@ -51,6 +51,13 @@ only looks right.
   want them), alloy disorder, interface roughness and charged impurities,
   screened by all the levels together, with the material numbers you
   give (also in the app).
+- (new in 0.39.0) What limits a hole gas at low temperature: exact
+  scattering by single centres (such as a neutral Mg acceptor, which
+  keeps its own hole and is not screened away), the quantum limit of
+  that scattering, the quantum corrections near g ~ 1 (interference and
+  the carrier-carrier interaction), Mott's mobility edge for insulating
+  gases, the scaling law of the resistance, and why a Hall density can
+  differ from the true one.
 - Leakage and band gaps that change with temperature, so a leaky
   device can heat itself into runaway.
 - Shaped devices: films, recesses, field plates, and curved or slanted
