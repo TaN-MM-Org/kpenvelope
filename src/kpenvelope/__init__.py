@@ -95,12 +95,24 @@ from .process import Anneal, Implant, Process, Structure
 from .thermal import (GAN_BULK, SIC_4H_ROOM, ThermalLayer, ThermalMaterial,
                       ThermalModel, boundary_resistance, solve_heat,
                       solve_heat_transient)
+from .disorder import (NEUTRAL_ACCEPTOR_WELLS, ScalingFit,
+                       acceptor_radius, acceptor_radius_from_level,
+                       alloy_scattering_rate, conductance_from_rate,
+                       critical_fermi_liquid_constant, cross_sections_2d,
+                       dephasing_rate, edge_thermopower, erginsoy_rate,
+                       fermi_liquid_K, fit_scaling_law, hole_gas_numbers,
+                       interaction_correction, interference_correction,
+                       mobility_edge_conductance, neutral_acceptor_scattering,
+                       neutral_impurity_conductance, parallel_path_hall_ratio,
+                       patchy_hall_ratio, phase_shifts_2d, poole_frenkel_lowering,
+                       profile_potential, quantum_limit_conductance,
+                       spin_orbit_ratio, two_band_hall_ratio)
 from .linecharge import (PUBLISHED_CONSTRAINTS, Constraint,
                          LineChargePosterior, combine_line_charge,
                          line_charge_error_from_density, plan_holography,
                          plan_sum_rule)
 
-__version__ = "0.38.1"
+__version__ = "0.39.0"
 __all__ = [
     "WurtziteParameters", "demo_single_band", "gan_rinke2008",
     "aln_rinke2008", "assemble_hamiltonian", "solve_subbands",
@@ -160,4 +172,16 @@ __all__ = [
     "rf_figures", "solve_heat_transient",
     "BandToBand", "TunnelBarrier", "Mesh", "MeshDevice", "MeshRegion", "mesh_from_grid",
     "mesh_from_points", "Implant", "Anneal", "Process", "Varshni", "Structure",
+    "NEUTRAL_ACCEPTOR_WELLS", "ScalingFit", "acceptor_radius",
+    "acceptor_radius_from_level", "alloy_scattering_rate",
+    "conductance_from_rate", "critical_fermi_liquid_constant",
+    "cross_sections_2d", "dephasing_rate", "edge_thermopower",
+    "erginsoy_rate", "fermi_liquid_K", "fit_scaling_law",
+    "hole_gas_numbers", "interaction_correction",
+    "interference_correction", "mobility_edge_conductance",
+    "neutral_acceptor_scattering", "neutral_impurity_conductance",
+    "parallel_path_hall_ratio", "patchy_hall_ratio", "phase_shifts_2d",
+    "poole_frenkel_lowering", "profile_potential",
+    "quantum_limit_conductance", "spin_orbit_ratio",
+    "two_band_hall_ratio",
 ]
