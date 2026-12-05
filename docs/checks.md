@@ -5,7 +5,7 @@ the corrections made in earlier versions.
 
 ## How the results are checked
 
-357 automated tests run on every push and pull request, on Python 3.9,
+452 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.10 with the
 oldest NumPy (1.22.0) and SciPy (1.8.0) the package allows. Most
 numerical checks compare against an exact formula, a symmetry, or a
@@ -342,6 +342,55 @@ the tests use:
 - Meshes: a rectangular grid cut into right triangles reproduces the
   tensor-grid device (current 1e-10, potential 1e-10 V); a curved quarter
   ring converges to the exact resistance with second order.
+
+**Low-temperature transport of a 2D hole gas (new in 0.39.0)**
+
+`tests/test_v039.py`. Paper numbers are from the letter "Mg-capped GaN
+hole gases sit among neutral Mg at the two-dimensional metal-insulator
+crossover" and its Supplemental Material.
+
+- Bessel functions: printed values of J0, J1, Y0 and Y1 at 1 (1e-13),
+  the Wronskian J_(m+1) Y_m - J_m Y_(m+1) = 2 / (pi x) (1e-11), and
+  SciPy's `jv` and `yv` for orders 0 to 8 from 1e-3 to 40 (J to 1e-14
+  absolute and 1e-13 relative where it is tiny, Y to 1e-12 relative).
+- Phase shifts: a disk of constant potential (attractive, weak and
+  strong repulsive) against the exact matching of Bessel functions
+  inside and outside, six partial waves (1e-11; measured 1.3e-13); a
+  high wall against tan delta = J_m(ka) / Y_m(ka) (2e-3, the wall being
+  finite); a weak Gaussian against the Born phase shifts (1e-3); the
+  signs of attraction and repulsion.
+- Cross sections: the total and transport cross sections against a
+  direct angular integral of |f|^2 and |f|^2 (1 - cos theta) (1e-9);
+  an isotropic scatterer at most 4/k; no spin flip between identical
+  channels.
+- The profile potential: a narrow profile gives back the centre's own
+  potential (1e-4), and a Gaussian profile through a Gaussian centre its
+  closed form (1e-8).
+- The neutral acceptor: radii 0.29 nm (hydrogenic) and 0.41 nm (from
+  the 0.17 eV level); the singlet well binds one state at 0.0253 Ha*
+  (12.1 and 6.0 meV for the two radii), as printed; with a profile a
+  centre in the gas stays below the quantum limit, and one 5 nm away
+  scatters less than a fifth as much.
+- Numbers of the letter: E_F = 12.6 meV, a_B = 0.29 nm, r_s = 6 and 11
+  at 1e13 and 3e12 cm^-2; 38 cm^2/Vs for 1e13 cm^-2 centres at the
+  quantum limit; the Hall ratio 0.55 for a light-hole share of 0.115 and
+  a mobility ratio of 5.2; the field-lowered Mg level, 0.27 eV at
+  1.3 MV/cm; 0.51 to 0.95 for 5 to 20 collisions per phase time.
+- Eq. (1) of the letter equals Erginsoy's rate in one band, and the
+  quantum limit through a rate equals the closed form (1e-12).
+- Corrections: weak localization and antilocalization limits; the
+  singlet and triplet rates with spin flips; K = 1 + 3F/(1 + F); the
+  diffusive coefficient changes sign at F = -0.4544, where ln(1 + F)/F
+  = 4/3 (1e-12); F = 0 gives -(1/pi) ln(E_F / k_B T).
+- The mobility edge: no edge gives g_D at any temperature (1e-12); an
+  edge above E_F gives g that vanishes on cooling; the closed form
+  against a direct integral (1e-8); the thermopower of a degenerate gas
+  without an edge against Mott's formula (2e-3); and the prediction of
+  the Supplemental Material for the gas of Pardon et al. (a rise of 6
+  and 12 times by 20 K, here 5.5 and 11.5; 0.23 to 0.31 mV/K, here
+  0.231 to 0.300; 1.8 times without an edge, here 1.83).
+- The scaling law recovers R_c, z nu and every A_i from synthetic
+  curves with 0.1 % noise.
 
 **Tunneling and heat in one solve, masks pushed sideways (new in 0.38.0)**
 

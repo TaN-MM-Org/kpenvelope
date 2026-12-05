@@ -772,6 +772,39 @@ example) gives its inputs, units and conventions.
   on a tensor grid, on the QuantumChannel's lines through the mesh.
 - The app: the wave current can let levels mix and scatter at once.
 
+**Low-temperature transport of a 2D hole gas (new in 0.39.0)**
+
+`kpenvelope.disorder`; units nm, eV, K, masses in m0, sheet densities in
+nm^-2. NumPy only.
+
+- `phase_shifts_2d(potential, k, mass, m_max=6, rho_max=None,
+  breakpoints=(), n_steps=4000)`: exact partial-wave phase shifts of a
+  carrier in the plane scattered by a circularly symmetric potential,
+  without the Born approximation; `cross_sections_2d(k, shifts,
+  other=None)`: total, transport and (for two spin channels) spin-flip
+  cross sections. `bessel_j`, `bessel_y`: integer-order Bessel functions.
+- `profile_potential(rho, z, weight, z0, v3)`: the in-plane potential
+  of a centre at height z0 seen through the profile |psi(z)|^2.
+- `NEUTRAL_ACCEPTOR_WELLS`, `neutral_acceptor_scattering(k, mass,
+  radius, z=None, weight=None, z0=0)`: a neutral acceptor as singlet and
+  triplet wells, with the fraction of the quantum limit it reaches;
+  `acceptor_radius`, `acceptor_radius_from_level`.
+- `erginsoy_rate`, `neutral_impurity_conductance` (g = pi p / (10 a_B
+  N)), `quantum_limit_conductance` (g = pi p / (2 n) and the mobility
+  e / (4 hbar n)), `conductance_from_rate`, `alloy_scattering_rate`.
+- `interference_correction(x, y, r)` (Hikami-Larkin-Nagaoka at zero
+  field, with spin flips), `dephasing_rate`, `spin_orbit_ratio`,
+  `interaction_correction(gD, T, E_F, F, limit)` (the ballistic and
+  diffusive limits of Zala, Narozhny and Aleiner), `fermi_liquid_K`,
+  `critical_fermi_liquid_constant`.
+- `mobility_edge_conductance(T, E_F, gD, klc)`, `edge_thermopower`:
+  Mott's mobility edge at fixed density (example 85).
+- `fit_scaling_law(curves)`: ln R = ln R_c + A_i T^(-1/z nu), R_c and z
+  nu shared (`ScalingFit`).
+- `hole_gas_numbers` (E_F, k_F, a_B, r_s, screening length),
+  `two_band_hall_ratio`, `parallel_path_hall_ratio`,
+  `patchy_hall_ratio`, `poole_frenkel_lowering`.
+
 **Interface phonons, a plasma model, levels that mix in the app (new in 0.31.0)**
 
 - `Subbands.interface_phonons(z_interface, below, above,

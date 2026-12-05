@@ -7,7 +7,7 @@ describes every function used here.
 ## Examples
 
 Each example below runs as written, and the output shown is what it
-prints with kpenvelope 0.26.0 (all of them were rerun for this release).
+prints with kpenvelope 0.39.0 (all of them were rerun for this release).
 Numbers labeled illustrative are chosen for the example, not taken from
 a source.
 
@@ -39,7 +39,9 @@ negative ions in a plasma; 76 phonons of a stack with a thin spacer; 77
 oxide that goes where it flows; 78 an alloy barrier and the air above it;
 79 a mask that rides on the flowing oxide; 80 electrons that give energy to
 the crystal; 81 GaN's vibrations along and across its axis; 82 tunneling
-and self-heating in one solve; 83 a mask pushed sideways by the oxide.
+and self-heating in one solve; 83 a mask pushed sideways by the oxide;
+84 what scatters the holes of a Mg-capped hole gas; 85 an insulating gas
+and Mott's mobility edge.
 
 ### 1. Energy levels and what they are made of
 
@@ -3912,6 +3914,114 @@ lifts its column. Each row and column moves on its own, so the block is
 sheared by a cell here and there rather than moved as one piece, and it
 keeps its 100 cells. What was made still equals what is in whole cells
 plus what is in parts of cells. Numbers illustrative.
+
+### 84. What scatters the holes of a Mg-capped hole gas (new in 0.39.0)
+
+```python
+import numpy as np
+import kpenvelope as kp
+
+# A Mg-capped GaN hole gas like sample E of the Mg-capped letter (2026):
+# 1.2e13 cm^-2 holes, heavy-hole mass 1.9 m0, eps_r 10.4. The profile is
+# an illustrative Gaussian 0.7 nm above the interface, not a solved one.
+p = kp.sheet_density_from_cm2(1.2e13)
+gas = kp.hole_gas_numbers(p, 1.9, 10.4)
+print(f"E_F = {gas['fermi_energy_ev'] * 1e3:.1f} meV, r_s = {gas['rs']:.1f}, "
+      f"a_B = {gas['bohr_radius_nm']:.2f} nm")
+
+z = np.linspace(-3.0, 6.0, 241)
+weight = np.exp(-((z - 0.7) / 0.8) ** 2)
+for z0 in (-1.0, 0.5, 2.0):
+    s = kp.neutral_acceptor_scattering(gas["kf_nm"], 1.9, 0.29, z=z,
+                                       weight=weight, z0=z0)
+    print(f"neutral Mg at z0 = {z0:+.1f} nm: {s['quantum_limit_fraction']:.2f} "
+          f"of the quantum limit, spin flips {s['flip'] / s['transport']:.2f} "
+          "of the transport cross section")
+
+# the design rule g = pi p / (10 a_B N) for 1e19 cm^-3 neutral Mg, and the
+# most that 5e12 cm^-2 centres at the quantum limit allow
+g_rule = kp.neutral_impurity_conductance(p, 1e-2, 1.9, 10.4)
+g_lim, mu_lim = kp.quantum_limit_conductance(p, kp.sheet_density_from_cm2(5e12))
+print(f"design rule g = {g_rule:.1f}; quantum limit g = {g_lim:.2f} "
+      f"(mobility at most {mu_lim:.0f} cm^2/Vs)")
+
+# quantum corrections at 20 K for a Drude g_D = 2.5 and F = -0.45; for one
+# band g = 2 E_F tau / hbar, so hbar / tau = 2 E_F / g_D
+ef, gD = gas["fermi_energy_ev"], 2.5
+x = kp.dephasing_rate(20.0, gD) / (2.0 * ef / gD)       # tau / tau_phi
+wl = kp.interference_correction(x)
+ia = kp.interaction_correction(gD, 20.0, ef, -0.45)
+print(f"20 K: tau/tau_phi = {x:.3f}, interference {wl:+.2f}, interaction "
+      f"(ballistic limit) {ia:+.2f}")
+print(f"below F = {kp.critical_fermi_liquid_constant():.4f} the diffusive "
+      "interaction term makes a gas more conductive on cooling")
+```
+
+```
+E_F = 15.1 meV, r_s = 5.6, a_B = 0.29 nm
+neutral Mg at z0 = -1.0 nm: 0.04 of the quantum limit, spin flips 0.38 of the transport cross section
+neutral Mg at z0 = +0.5 nm: 0.72 of the quantum limit, spin flips 0.12 of the transport cross section
+neutral Mg at z0 = +2.0 nm: 0.25 of the quantum limit, spin flips 0.37 of the transport cross section
+design rule g = 13.0; quantum limit g = 3.77 (mobility at most 76 cm^2/Vs)
+20 K: tau/tau_phi = 0.046, interference -0.98, interaction (ballistic limit) -0.41
+below F = -0.4544 the diffusive interaction term makes a gas more conductive on cooling
+```
+
+A neutral Mg acceptor keeps its own hole, so it is not screened away: a
+passing hole meets it as an electron meets a hydrogen atom, in a singlet
+or a triplet. `neutral_acceptor_scattering` models each spin channel by a
+spherical well fitted to the electron-hydrogen data, sees it through the
+gas's profile and solves the scattering exactly in the plane
+(`phase_shifts_2d`); a centre in the middle of the gas reaches about
+three quarters of the quantum limit 4 hbar / m, one far outside
+scatters little. The design rule g = pi p / (10 a_B N) (Erginsoy's rate)
+and the quantum limit bound g from both sides. At 20 K the interference
+and interaction corrections are each of order one, which is why such
+gases sit at the metal-insulator crossover. The profile is
+illustrative; use a solved one (`solve_self_consistent_hetero`) for a
+real stack.
+
+### 85. An insulating gas: Mott's mobility edge (new in 0.39.0)
+
+```python
+import kpenvelope as kp
+
+# The gas of Pardon et al. (Appl. Phys. Lett. 128, 202107 (2026)):
+# g = 0.50 at 77 K and E_F about 6.8 meV. With the edge values (kl)_c
+# fitted to two other insulating gases (1.24 and 1.63, Mg-capped letter),
+# what should it do on cooling, and what thermopower should it show?
+ef = 6.8e-3
+for klc in (1.24, 1.63):
+    lo, hi = 0.5, 50.0              # the Drude g_D that gives g = 0.50 at 77 K
+    for _ in range(100):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if kp.mobility_edge_conductance(77.0, ef, mid, klc) < 0.5 \
+            else (lo, mid)
+    gD = 0.5 * (lo + hi)
+    rise = kp.mobility_edge_conductance(77.0, ef, gD, klc) \
+        / kp.mobility_edge_conductance(20.0, ef, gD, klc)
+    s65, s300 = (kp.edge_thermopower(T, ef, gD, klc) * 1e3 for T in (65.0, 300.0))
+    print(f"(kl)_c = {klc}: g_D = {gD:.2f}, resistance rises {rise:.1f} times "
+          f"from 77 to 20 K, thermopower {s65:.2f} to {s300:.2f} mV/K (65 to 300 K)")
+s65, s300 = (kp.edge_thermopower(T, ef, 1.0, 0.0) * 1e3 for T in (65.0, 300.0))
+print(f"without an edge: {s65:.2f} to {s300:.2f} mV/K, a rise of {s300 / s65:.2f} times")
+```
+
+```
+(kl)_c = 1.24: g_D = 0.74, resistance rises 5.5 times from 77 to 20 K, thermopower 0.23 to 0.30 mV/K (65 to 300 K)
+(kl)_c = 1.63: g_D = 0.84, resistance rises 11.5 times from 77 to 20 K, thermopower 0.25 to 0.30 mV/K (65 to 300 K)
+without an edge: 0.16 to 0.29 mV/K, a rise of 1.83 times
+```
+
+In a gas with g below 1, holes with k l below an order-one value are
+taken as localized and only those above the edge conduct
+(`mobility_edge_conductance`). With the two edge values fitted to other
+insulating gases in the letter named in the code, this predicts the
+cooling and the thermopower of the gas of Pardon et al. as printed in
+the letter's Supplemental Material (a rise of 6 to 12 times; 0.23 to
+0.31 mV/K, here 0.30 at the top because E_F is given only as about
+6.8 meV). The edge also keeps the thermopower nearly flat, where
+without it the thermopower would rise 1.8 times.
 
 ## Tutorials
 

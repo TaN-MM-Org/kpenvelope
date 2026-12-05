@@ -5,6 +5,20 @@ The limits of each part of the package, in detail. The
 
 ## Limits
 
+- The low-temperature transport tools (`kpenvelope.disorder`, since
+  0.39.0) solve the scattering by one circularly symmetric centre
+  exactly, but the neutral acceptor is a model: two spherical wells
+  fitted to electron-hydrogen data and scaled to the acceptor radius,
+  good to about the spread between the two radii. The hole is one band
+  of one mass; light holes, which see the same centre with a smaller
+  mass, are not mixed in. The interaction correction is given in its
+  ballistic and diffusive limits only: the crossover functions f(x) and
+  t(x; F) of Zala, Narozhny and Aleiner are not included, so between
+  the limits (k_B T tau / hbar near 1) use their paper. The mobility
+  edge leaves out hopping below the edge. Charged centres in a hole gas
+  (two-band screening, Fang-Howard form factor) are left to
+  `scattering.Subbands`, in the Born approximation.
+
 - Scattering lifetimes (`kpenvelope.scattering`, since 0.27.0) are
   computed from the subbands' own envelopes, with the material numbers
   you give (the package ships none but GaN's phonons: deformation
