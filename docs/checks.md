@@ -5,7 +5,7 @@ the corrections made in earlier versions.
 
 ## How the results are checked
 
-455 automated tests run on every push and pull request, on Python 3.9,
+464 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.10 with the
 oldest NumPy (1.22.0) and SciPy (1.8.0) the package allows. Most
 numerical checks compare against an exact formula, a symmetry, or a
@@ -402,6 +402,23 @@ crossover" and its Supplemental Material.
   (0.34 s), with the same results to rounding.
 - The scaling law recovers R_c, z nu and every A_i from synthetic
   curves with 0.1 % noise.
+- Since 0.41.0, the interaction correction at any k_B T tau / hbar:
+  f(x) and t(x; F) (both readings) against 30-digit adaptive quadrature
+  written separately in the test (1e-13), and against the letter's code
+  (1e-6, its grid error); f against its printed small-x slope
+  -gamma_1 = -0.7216 (1e-5) and the ln(x)/x term of its large-x form;
+  t against the printed x ln x term, with the slope of the printed
+  integral off by exactly (pi/3) ln(1 + F)/(1 + F) and that of the
+  other reading equal to -gamma_2 (1e-5); the full correction tends to
+  K g_D k_B T / E_F plus the logarithm at x = 200 (2 %) and to the
+  logarithm at x = 1e-5 (1e-4); the Hall correction against
+  G(F) = 1 + F + (3/22) F^2, G(-1) = exp(-70/33), its F = 0 and
+  ballistic forms and the letter's code (1e-9); the cutoff interference
+  form. The six-gas fit of the letter, rebuilt on these functions from
+  its data (tests/data/six_hole_gases.json): its stored parameters give
+  its stored misfit (rms 0.0532 against 0.0531 in ln R), and a fresh
+  fit with its solver settings gives F = -0.455 (stored -0.453 +-
+  0.006; about 35 s).
 
 **Tunneling and heat in one solve, masks pushed sideways (new in 0.38.0)**
 

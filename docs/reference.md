@@ -797,9 +797,21 @@ nm^-2. NumPy only.
   e / (4 hbar n)), `conductance_from_rate`, `alloy_scattering_rate`.
 - `interference_correction(x, y, r)` (Hikami-Larkin-Nagaoka at zero
   field, with spin flips), `dephasing_rate`, `spin_orbit_ratio`,
-  `interaction_correction(gD, T, E_F, F, limit)` (the ballistic and
-  diffusive limits of Zala, Narozhny and Aleiner), `fermi_liquid_K`,
-  `critical_fermi_liquid_constant`.
+  `interaction_correction(gD, T, E_F, F, limit, t_reading="integral",
+  smeared=None)` (Zala, Narozhny and Aleiner: limit "full" at any
+  x = k_B T tau / hbar since 0.41.0, or the "ballistic" and
+  "diffusive" limits), `fermi_liquid_K`,
+  `critical_fermi_liquid_constant`. `interference_correction(...,
+  cutoff=True)` writes each ln(a) as -ln(1 + 1/a), so the correction
+  fades when tau_phi < tau (since 0.41.0).
+- `zna_f(x)`, `zna_t(x, F, reading="integral")` (new in 0.41.0): the
+  crossover functions, Eqs. (3.35) and (3.43) of Phys. Rev. B 64, 214204
+  (2001), to about 1e-15 by fixed-node quadrature, scalars or arrays;
+  reading "limit" is the reading of h_5 that agrees with the printed
+  small-x limit (example 86).
+- `interaction_hall_correction(gD, T, E_F, F)` (new in 0.41.0): delta
+  rho_xy / rho_xy from the interaction at any x, Eqs. (18) to (20) of
+  Phys. Rev. B 64, 201201(R) (2001).
 - `mobility_edge_conductance(T, E_F, gD, klc)`, `edge_thermopower`:
   Mott's mobility edge at fixed density (example 85).
 - `fit_scaling_law(curves)`: ln R = ln R_c + A_i T^(-1/z nu), R_c and z

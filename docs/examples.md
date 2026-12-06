@@ -8,7 +8,8 @@ describes every function used here.
 
 Each example below runs as written, and the output shown is what it
 prints with kpenvelope 0.39.0 (all of them were rerun for that release;
-84 and 85 again for 0.40.0, with the same output).
+84 and 85 again for 0.40.0 and 0.41.0, with the same output; 86 is new
+in 0.41.0).
 Numbers labeled illustrative are chosen for the example, not taken from
 a source.
 
@@ -4024,6 +4025,53 @@ to 0.31 mV/K; here 5.5 and 11.5 times and 0.30 at the top, because the
 code sets E_F to exactly 6.8 meV, which the letter gives only as about
 6.8 meV). The edge also keeps the thermopower nearly flat, where
 without it the thermopower would rise 1.8 times.
+
+### 86. The interaction correction between its limits (new in 0.41.0)
+
+```python
+import numpy as np
+import kpenvelope as kp
+
+# Gas E of the Mg-capped letter: E_F = 13.4 meV, Drude g_D = 2.87, and the
+# Fermi-liquid constant of its six-gas fit, F = -0.453
+ef, gD, F = 13.4e-3, 2.87, -0.453
+T = np.array([10.0, 20.0, 40.0, 70.0])
+x = gD * 8.617333262e-5 * T / (2 * ef)                     # k_B T tau / hbar
+full = kp.interaction_correction(gD, T, ef, F, limit="full")
+ball = kp.interaction_correction(gD, T, ef, F)
+diff = kp.interaction_correction(gD, T, ef, F, limit="diffusive")
+other = kp.interaction_correction(gD, T, ef, F, limit="full", t_reading="limit")
+hall = kp.interaction_hall_correction(gD, T, ef, F)
+print("  T    x     f(x)   t(x;F)  full   ballistic diffusive  other t  Hall")
+for i in range(T.size):
+    print(f"{T[i]:4.0f} {x[i]:5.3f} {kp.zna_f(x[i]):6.3f} {kp.zna_t(x[i], F):6.3f} "
+          f"{full[i]:+6.3f} {ball[i]:+7.3f}   {diff[i]:+7.3f}   {other[i]:+6.3f} "
+          f"{hall[i]:+6.3f}")
+print(f"change of g from 10 to 70 K: full {full[-1] - full[0]:+.3f}, "
+      f"ballistic {ball[-1] - ball[0]:+.3f}")
+```
+
+```
+  T    x     f(x)   t(x;F)  full   ballistic diffusive  other t  Hall
+  10 0.092  0.822  0.916 -0.177  -0.274    -0.004   -0.161 +0.008
+  20 0.185  0.718  0.914 -0.336  -0.548    -0.003   -0.285 +0.009
+  40 0.369  0.584  0.907 -0.636  -1.096    -0.002   -0.512 +0.009
+  70 0.646  0.466  0.861 -1.109  -1.918    -0.001   -0.904 +0.008
+change of g from 10 to 70 K: full -0.931, ballistic -1.644
+```
+
+In these gases k_B T tau / hbar is 0.1 to 0.7, between the two limits of
+the interaction correction. The full form of Zala, Narozhny and Aleiner
+(`limit="full"`) brings in the crossover functions f and t, which cut
+the linear term well below its ballistic value: here g changes by
+-0.93 from 10 to 70 K instead of -1.64. Near F = -0.4544 the diffusive
+logarithm nearly vanishes, so the column "diffusive" is almost zero.
+"other t" uses the other reading of one printed coefficient of t
+(`t_reading="limit"`, see `zna_t`); the two readings differ by up to
+0.2 here, which is why a fit of F should be run with both. The last
+column is the relative change of the Hall resistivity
+(`interaction_hall_correction`): under 1 %, so the interaction barely
+moves the Hall density of such a gas.
 
 ## Tutorials
 

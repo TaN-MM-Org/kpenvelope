@@ -11,10 +11,15 @@ The limits of each part of the package, in detail. The
   fitted to electron-hydrogen data and scaled to the acceptor radius,
   good to about the spread between the two radii. The hole is one band
   of one mass; light holes, which see the same centre with a smaller
-  mass, are not mixed in. The interaction correction is given in its
-  ballistic and diffusive limits only: the crossover functions f(x) and
-  t(x; F) of Zala, Narozhny and Aleiner are not included, so between
-  the limits (k_B T tau / hbar near 1) use their paper. The mobility
+  mass, are not mixed in. The interaction correction (since 0.41.0
+  at any k_B T tau / hbar) is the theory of Zala, Narozhny and Aleiner
+  for short-range disorder and one band, with a constant F, which they
+  hold only for k_B T well below (1 + F)^2 E_F (their Eqs. (2.20) and
+  (3.40)). Their printed formulas disagree in one place: the integral
+  for t(x; F) and its printed small-x limit differ in the slope by
+  (pi/3) ln(1 + F)/(1 + F), so `zna_t` offers both readings and the
+  fits should be run with both. The Hall correction is their
+  interpolation formula. The mobility
   edge leaves out hopping below the edge. Charged centres in a hole gas
   (two-band screening, Fang-Howard form factor) are left to
   `scattering.Subbands`, in the Born approximation.
