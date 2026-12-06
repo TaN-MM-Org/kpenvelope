@@ -166,9 +166,10 @@ def test_acceptor_radii_and_wells():
         lo, hi = (mid, hi) if f(lo) * f(mid) > 0 else (lo, mid)
     eb = 0.5 * (lo + hi)
     assert eb == pytest.approx(0.0253, abs=5e-5)          # 0.02532
-    # in meV for the two radii as printed, 0.29 and 0.41 nm: 12.1 and
-    # 6.0 meV (Supplement S3)
-    for a, mev in ((0.29, 12.1), (0.41, 6.0)):
+    # in meV for the two radii (0.2896 and 0.4072 nm): 12.1 and 6.1 meV
+    # (revised Supplement S3, "6.1 to 12.1 meV in bulk")
+    for a, mev in ((d.acceptor_radius(1.9, 10.4), 12.1),
+                   (d.acceptor_radius_from_level(0.17, 10.4), 6.1)):
         ha = 2 * HB / (1.9 * a * a)
         assert eb * ha * 1e3 == pytest.approx(mev, abs=0.05)
     # only one bound state: K R between pi/2 and 3 pi/2
@@ -201,7 +202,7 @@ def test_hole_gas_numbers_of_the_letter():
     n = d.hole_gas_numbers(p, 1.9, 10.4)
     assert n["fermi_energy_ev"] * 1e3 == pytest.approx(12.6, abs=0.05)
     assert n["bohr_radius_nm"] == pytest.approx(0.29, abs=5e-3)
-    # a_B / 2 = 0.145 nm, printed as 0.15
+    # a_B / 2 = 0.1448 nm, printed as 0.14
     assert n["screening_length_nm"] == n["bohr_radius_nm"] / 2
     assert n["screening_length_nm"] == pytest.approx(0.145, abs=1e-3)
     assert n["rs"] == pytest.approx(6.0, abs=0.2)                 # 6.16
@@ -407,9 +408,11 @@ def test_input_checks():
 def test_edge_prediction_for_the_gas_of_pardon():
     # Supplement S3: with (kl)_c = 1.24 and 1.63 (fitted to B and C), the
     # gas of Pardon et al. (g = 0.50 at 77 K, E_F about 6.8 meV) should
-    # rise 6 to 12 times by 20 K and show 0.23 to 0.31 mV/K from 65 to
-    # 300 K; without an edge the thermopower would rise 1.8 times. Here:
-    # 5.5 and 11.5 times, 0.231 to 0.300 mV/K, 1.83 times.
+    # rise 5.7 to 12 times by 20 K and show 0.23 to 0.31 mV/K from 65 to
+    # 300 K; without an edge the thermopower would rise 1.8 times. Here,
+    # with E_F set to exactly 6.8 meV: 5.5 and 11.5 times, 0.231 to
+    # 0.300 mV/K, 1.83 times (the paper's stored run gives 5.67 and 11.8
+    # with its own inputs).
     ef = 6.8e-3
     rises, S = [], []
     for klc in (1.24, 1.63):
@@ -424,8 +427,90 @@ def test_edge_prediction_for_the_gas_of_pardon():
         rises.append(d.mobility_edge_conductance(77.0, ef, gD, klc)
                      / d.mobility_edge_conductance(20.0, ef, gD, klc))
         S += [d.edge_thermopower(T, ef, gD, klc) * 1e3 for T in (65.0, 300.0)]
-    assert round(rises[0]) == 6 and round(rises[1]) == 12
+    assert rises[0] == pytest.approx(5.7, abs=0.25)
+    assert rises[1] == pytest.approx(12.0, abs=0.6)
     assert 0.225 <= min(S) and max(S) <= 0.31
     ratio = d.edge_thermopower(300.0, ef, 1.0, 0.0) / d.edge_thermopower(
         65.0, ef, 1.0, 0.0)
     assert ratio == pytest.approx(1.8, abs=0.05)
+
+
+# --------------------------------------------------------------------
+# 0.40.0: the batched solver, automatic partial waves, step control
+# --------------------------------------------------------------------
+
+def _reference_shifts(potential, k, mass, m_max, rho_max, n):
+    # a plain step-by-step RK4 of the radial equation for each m, written
+    # separately from the batched step matrices of the package
+    grid = np.linspace(0.0, rho_max, n + 1)[1:]
+    c = mass / HB
+    out = []
+    for m in range(m_max + 1):
+        a = 2 * m + 1
+        q0 = c * potential(np.array([grid[0] / 2]))[0] - k * k
+        # the same series start as the package: S = 1 + a1 r^2 + a2 r^4
+        a1 = q0 / (4 * (m + 1))
+        a2 = q0 * a1 / (8 * (m + 2))
+        r0 = grid[0]
+        s = np.array([1 + a1 * r0 ** 2 + a2 * r0 ** 4,
+                      2 * a1 * r0 + 4 * a2 * r0 ** 3])
+
+        def f(r, st):
+            u = c * potential(np.array([r]))[0] - k * k
+            return np.array([st[1], u * st[0] - a / r * st[1]])
+        for r, h in zip(grid[:-1], np.diff(grid)):
+            k1 = f(r, s)
+            k2 = f(r + h / 2, s + h / 2 * k1)
+            k3 = f(r + h / 2, s + h / 2 * k2)
+            k4 = f(r + h, s + h * k3)
+            s = s + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        L = m / rho_max + s[1] / s[0]
+        x = k * rho_max
+        jm, jn = d.bessel_j(m, x), d.bessel_j(m + 1, x)
+        ym, yn = d.bessel_y(m, x), d.bessel_y(m + 1, x)
+        out.append(math.atan2(k * (m / x * jm - jn) - L * jm,
+                              k * (m / x * ym - yn) - L * ym))
+    return np.array(out)
+
+
+def test_batched_solver_equals_plain_rk4():
+    def pot(r):
+        return -0.08 * np.exp(-(r / 0.7) ** 2) + 0.02 * np.exp(-(r / 0.4) ** 2)
+    got = d.phase_shifts_2d(pot, 0.9, 1.9, m_max=4, rho_max=6.0,
+                            n_steps=600)
+    ref = _reference_shifts(pot, 0.9, 1.9, 4, 6.0, 600)
+    assert np.max(np.abs(np.sin(got - ref))) < 1e-10
+
+
+def test_automatic_partial_waves_and_step_control():
+    k, a, mass = 0.7, 1.3, 1.9
+
+    def well(r):
+        return np.where(r < a, -0.05, 0.0)
+    auto = d.phase_shifts_2d(well, k, mass, m_max="auto", rho_max=6.0,
+                             breakpoints=(a,))
+    full = d.phase_shifts_2d(well, k, mass, m_max=20, rho_max=6.0,
+                             breakpoints=(a,))
+    n = auto.size
+    assert 3 <= n < 20
+    assert auto == pytest.approx(full[:n], abs=1e-12)
+    assert np.all(np.sin(full[n:]) ** 2 < 1e-12)
+    assert d.cross_sections_2d(k, auto)["transport"] == pytest.approx(
+        d.cross_sections_2d(k, full)["transport"], rel=1e-10)
+    # step control: a smooth potential settles from a coarse grid
+    def smooth(r):
+        return -0.08 * np.exp(-(r / 0.7) ** 2)
+    fine = d.phase_shifts_2d(smooth, k, mass, m_max=3, rho_max=6.0,
+                             n_steps=20000)
+    ctl = d.phase_shifts_2d(smooth, k, mass, m_max=3, rho_max=6.0,
+                            n_steps=100, tolerance=1e-9)
+    assert np.max(np.abs(np.sin(ctl - fine))) < 1e-8
+    with pytest.raises(ValueError):
+        d.phase_shifts_2d(smooth, k, mass, m_max="many")
+    with pytest.raises(ValueError):
+        d.phase_shifts_2d(smooth, k, mass, tolerance=0.0)
+
+
+def test_interference_warns_outside_its_range():
+    with pytest.warns(UserWarning, match="tau_phi"):
+        d.interference_correction(2.0)
