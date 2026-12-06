@@ -55,7 +55,9 @@ only looks right.
   scattering by single centres (such as a neutral Mg acceptor, which
   keeps its own hole and is not screened away), the quantum limit of
   that scattering, the quantum corrections near g ~ 1 (interference and
-  the carrier-carrier interaction), Mott's mobility edge for insulating
+  the carrier-carrier interaction, the latter at any k_B T tau / hbar
+  with the crossover functions of Zala, Narozhny and Aleiner since
+  0.41.0, Hall coefficient included), Mott's mobility edge for insulating
   gases, the scaling law of the resistance, and why a Hall density can
   differ from the true one.
 - Leakage and band gaps that change with temperature, so a leaky

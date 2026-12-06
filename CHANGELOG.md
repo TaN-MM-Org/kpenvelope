@@ -4,6 +4,51 @@ Every physical claim added in any release is pinned by a test against
 an exact result; the release notes on GitHub carry the full anchor
 lists.
 
+## 0.41.0 (2026-12-06)
+
+The interaction correction of Zala, Narozhny and Aleiner at any
+k_B T tau / hbar, not only in its two limits, with its Hall counterpart,
+checked against the printed formulas and against the code of the
+Mg-capped hole-gas letter, whose six-gas fit is redone in the tests.
+
+### Added
+
+- `zna_f(x)` and `zna_t(x, F, reading="integral")`: the crossover
+  functions f(x) and t(x; F) of Phys. Rev. B 64, 214204 (2001),
+  Eqs. (3.35) and (3.43) with h_1 to h_5 of Eqs. (3.41b-f), by
+  Gauss-Legendre quadrature on fixed nodes in ln z (480 nodes, built
+  once). They agree with 30-digit adaptive quadrature to 1e-13 for x
+  from 1e-8 to 1e5 and F from -0.95 to 5, and take about 40 ms for 1000
+  values; the letter's own code (trapezoid rule, then tables) agrees to
+  4e-7 before its tables and 3e-4 after.
+- `interaction_correction(..., limit="full")`: the full Eq. (2.16),
+  with `t_reading` ("integral", "limit" or "singlet" for t = f) and
+  `smeared` (a smeared k_B T / E_F for the linear terms).
+- `interaction_hall_correction(gD, T, E_F, F)`: the relative change of
+  the Hall resistivity at any x, Phys. Rev. B 64, 201201(R) (2001),
+  Eqs. (18) to (20), with G(F) exact near F = 0.
+- `interference_correction(..., cutoff=True)`: each ln(a) written as
+  -ln(1 + 1/a), the form the letter's fits use.
+- Example 86.
+
+### Found while checking
+
+- f matches its printed small-x limit, Eq. (2.17b), slope -0.7216 to
+  2e-7, and the ln(x)/x term of its large-x limit, Eq. (2.17a), exactly;
+  the constant inside that bracket comes out about 0.676 lower than
+  printed, so the printed large-x form is still 1.6 % off at x = 1e8.
+- t as printed has the printed x ln x term of its small-x limit,
+  Eq. (2.18), but a slope that differs from -gamma_2 by exactly
+  (pi/3) ln(1 + F)/(1 + F) (to 1e-6 for F from -0.6 to 1). Reading the
+  coefficient (1/2 - 2F)(1 + F)^2 of h_5 as (1/2 - F/2)(1 + F)^2
+  removes the difference (to 1e-6): `reading="limit"`.
+- The six-gas fit of the letter (F = -0.453 +- 0.006, rms 0.053 in
+  ln R), rebuilt on these functions from its data, gives F = -0.455 with
+  the letter's solver settings and -0.448 to -0.458 from other starts:
+  its misfit has small steps (about 4e-5 of its value) where holes cross
+  the switch to the strong-localization flow at g = 0.5. With the other
+  reading of t it gives -0.486, with t = f -0.398.
+
 ## 0.40.0 (2026-12-06)
 
 Faster and more robust exact scattering, and the numbers of the revised
