@@ -152,9 +152,23 @@ def bessel_j(m, x):
     return float(out) if out.ndim == 0 else out
 
 
+_GL_CACHE = {}
+
+
 def _gl(a, b, n):
-    s, w = np.polynomial.legendre.leggauss(n)
+    if n not in _GL_CACHE:
+        _GL_CACHE[n] = np.polynomial.legendre.leggauss(n)
+    s, w = _GL_CACHE[n]
     return 0.5 * (b - a) * s + 0.5 * (b + a), 0.5 * (b - a) * w
+
+
+def _y_all(m_top, x):
+    """Y_0 .. Y_m_top at one x > 0 (one integral pair, then recurrence)."""
+    y0, y1 = _y01(float(x))
+    out = [y0, y1]
+    for n in range(1, m_top):
+        out.append(2.0 * n / x * out[-1] - out[-2])
+    return out[:m_top + 1]
 
 
 def _y01(x):
@@ -217,41 +231,9 @@ def _grid(rho_max, breakpoints, n):
     return np.concatenate(segs + [np.array([float(rho_max)])])
 
 
-def phase_shifts_2d(potential, k, mass, m_max=6, rho_max=None,
-                    breakpoints=(), n_steps=4000):
-    """Partial-wave phase shifts delta_m (m = 0 .. m_max) of a particle in
-    a plane scattered by a circularly symmetric potential.
-
-    potential : callable rho (nm, array) -> V (eV); it must vanish (or be
-        negligible) beyond rho_max.
-    k : wave number (nm^-1); mass : in m0.
-    rho_max : where the radial solution is matched to the free one (nm);
-        by default 3 / k, which suits potentials much shorter than that.
-    breakpoints : radii where V jumps, so the grid has a node there (the
-        integration keeps its fourth order).
-    n_steps : fourth-order Runge-Kutta steps.
-
-    The regular radial solution R = rho^m S is integrated outward
-    (S'' + ((2m + 1)/rho) S' = (U - k^2) S, U = 2 m V / hbar^2) and its
-    logarithmic derivative L at rho_max gives
-    tan delta_m = (k J_m' - L J_m) / (k Y_m' - L Y_m) at k rho_max.
-    Returned in (-pi/2, pi/2]: each shift is defined modulo pi, which
-    leaves every cross section unchanged. delta > 0 for attraction.
-    """
-    k = float(k)
-    if not (np.isfinite(k) and k > 0):
-        raise ValueError("k must be positive (nm^-1)")
-    mass = float(mass)
-    if not (np.isfinite(mass) and mass > 0):
-        raise ValueError("mass must be positive (in m0)")
-    m_max = _check_order(m_max)
-    rmax = 3.0 / k if rho_max is None else float(rho_max)
-    if not (np.isfinite(rmax) and rmax > 0):
-        raise ValueError("rho_max must be positive (nm)")
-    if int(n_steps) < 100:
-        raise ValueError("n_steps must be at least 100")
-    # start at the first node off the origin, from the series of S
-    # (exact for a potential constant over that first step)
+def _shifts_on_grid(potential, k, mass, m_max, rmax, breakpoints, n_steps,
+                    jy):
+    """All partial waves 0 .. m_max at once on one grid (vectorized RK4)."""
     grid = _grid(rmax, breakpoints, int(n_steps))[1:]
     r0 = grid[0]
     mids = 0.5 * (grid[:-1] + grid[1:])
@@ -267,54 +249,157 @@ def phase_shifts_2d(potential, k, mass, m_max=6, rho_max=None,
                     and np.all(np.isfinite(u_right))
                     and np.all(np.isfinite(u_mid))):
         raise ValueError("potential must return one finite value per radius")
-    u_end = c * float(np.asarray(potential(np.array([rmax])))[0])
+    ms = np.arange(m_max + 1, dtype=float)
+    a = 2.0 * ms + 1.0
+    q0 = c * float(np.asarray(potential(np.array([0.5 * r0])))[0]) - k * k
+    a1 = q0 / (4.0 * (ms + 1.0))
+    a2 = q0 * a1 / (8.0 * (ms + 2.0))
+    # The equation is linear, so each RK4 step is a 2x2 matrix acting on
+    # (S, S'). All step matrices of all partial waves are built at once
+    # and multiplied together pairwise (log2 of the steps rounds of
+    # batched products), instead of a Python loop over the steps.
+    S0 = 1.0 + a1 * r0 ** 2 + a2 * r0 ** 4
+    P0 = 2.0 * a1 * r0 + 4.0 * a2 * r0 ** 3
+    r = grid[:-1][:, None]
+    h = np.diff(grid)[:, None]
+    am = a[None, :]
+    k2 = k * k
+
+    def A(u, rr):
+        # [[0, 1], [u - k^2, -a/rr]] for every step and m
+        out = np.zeros(np.broadcast(u, am).shape + (2, 2))
+        out[..., 0, 1] = 1.0
+        out[..., 1, 0] = (u - k2) + 0.0 * am
+        out[..., 1, 1] = -am / rr
+        return out
+    A1 = A(u_left[:, None], r)
+    A2 = A(u_mid[:, None], r + 0.5 * h)
+    A3 = A(u_right[:, None], r + h)
+    eye = np.eye(2)
+    hh = h[:, :, None, None]
+    K1 = A1
+    K2 = A2 @ (eye + 0.5 * hh * K1)
+    K3 = A2 @ (eye + 0.5 * hh * K2)
+    K4 = A3 @ (eye + hh * K3)
+    M = eye + hh / 6.0 * (K1 + 2.0 * K2 + 2.0 * K3 + K4)   # (steps, m, 2, 2)
+    while M.shape[0] > 1:
+        if M.shape[0] % 2:
+            M = np.concatenate([M, np.broadcast_to(eye, (1,) + M.shape[1:])])
+        M = M[1::2] @ M[0::2]
+        # only the ratio S'/S is used: rescale to stay in range
+        M = M / np.max(np.abs(M), axis=(-2, -1), keepdims=True)
+    fin = M[0] @ np.stack([S0, P0], axis=-1)[..., None]
+    S, P = fin[:, 0, 0], fin[:, 1, 0]
+    L = ms / rmax + P / S
+    x = k * rmax
+    jm, ym = jy
+    out = np.empty(m_max + 1)
+    for m in range(m_max + 1):
+        # J_m' = (m/x) J_m - J_(m+1), and the same for Y
+        jp = m / x * jm[m] - jm[m + 1]
+        yp = m / x * ym[m] - ym[m + 1]
+        d = math.atan2(k * jp - L[m] * jm[m], k * yp - L[m] * ym[m])
+        # bring to (-pi/2, pi/2]
+        d = d - math.pi * math.floor(d / math.pi + 0.5)
+        if d <= -math.pi / 2:
+            d += math.pi
+        out[m] = d
+    return out
+
+
+def phase_shifts_2d(potential, k, mass, m_max=6, rho_max=None,
+                    breakpoints=(), n_steps=4000, tolerance=None):
+    """Partial-wave phase shifts delta_m (m = 0 .. m_max) of a particle in
+    a plane scattered by a circularly symmetric potential.
+
+    potential : callable rho (nm, array) -> V (eV); it must vanish (or be
+        negligible) beyond rho_max.
+    k : wave number (nm^-1); mass : in m0.
+    m_max : the highest partial wave, or "auto" (since 0.40.0): add
+        partial waves until sin^2 of the last two is below 1e-12 (at
+        most 60).
+    rho_max : where the radial solution is matched to the free one (nm);
+        by default 3 / k, which suits potentials much shorter than that.
+    breakpoints : radii where V jumps, so the grid has a node there (the
+        integration keeps its fourth order).
+    n_steps : fourth-order Runge-Kutta steps.
+    tolerance : if given (since 0.40.0), the steps are doubled until two
+        successive results agree within it (in radians, every partial
+        wave), starting from n_steps, at most six doublings; a
+        RuntimeError says so if they never agree.
+
+    The regular radial solution R = rho^m S is integrated outward
+    (S'' + ((2m + 1)/rho) S' = (U - k^2) S, U = 2 m V / hbar^2), all
+    partial waves at once, and its logarithmic derivative L at rho_max
+    gives tan delta_m = (k J_m' - L J_m) / (k Y_m' - L Y_m) at k rho_max.
+    Returned in (-pi/2, pi/2]: each shift is defined modulo pi, which
+    leaves every cross section unchanged. delta > 0 for attraction.
+    """
+    k = float(k)
+    if not (np.isfinite(k) and k > 0):
+        raise ValueError("k must be positive (nm^-1)")
+    mass = float(mass)
+    if not (np.isfinite(mass) and mass > 0):
+        raise ValueError("mass must be positive (in m0)")
+    auto = isinstance(m_max, str)
+    if auto and m_max != "auto":
+        raise ValueError("m_max must be a whole number or 'auto'")
+    mm = 8 if auto else _check_order(m_max)
+    rmax = 3.0 / k if rho_max is None else float(rho_max)
+    if not (np.isfinite(rmax) and rmax > 0):
+        raise ValueError("rho_max must be positive (nm)")
+    if int(n_steps) < 100:
+        raise ValueError("n_steps must be at least 100")
+    if tolerance is not None and not (float(tolerance) > 0):
+        raise ValueError("tolerance must be positive (radians)")
+    u_end = mass / HBAR2_OVER_2M0 * float(
+        np.asarray(potential(np.array([rmax])))[0])
     if abs(u_end) * rmax ** 2 > 1e-6:
         raise ValueError(
             "the potential is not negligible at rho_max "
             f"(2mV/hbar^2 rho_max^2 = {u_end * rmax ** 2:.2g}); "
             "raise rho_max")
     x = k * rmax
-    jm = [bessel_j(m, x) for m in range(m_max + 2)]
-    ym = [bessel_y(m, x) for m in range(m_max + 2)]
-    out = np.empty(m_max + 1)
-    for m in range(m_max + 1):
-        a = 2 * m + 1
-        q0 = c * float(potential(np.array([0.5 * r0]))[0]) - k * k
-        a1 = q0 / (4.0 * (m + 1))
-        a2 = q0 * a1 / (8.0 * (m + 2))
-        s = np.array([1.0 + a1 * r0 ** 2 + a2 * r0 ** 4,
-                      2.0 * a1 * r0 + 4.0 * a2 * r0 ** 3])
 
-        def f(r, st, uu):
-            return np.array([st[1], (uu - k * k) * st[0] - a / r * st[1]])
-        for i in range(grid.size - 1):
-            r, h = grid[i], grid[i + 1] - grid[i]
-            k1 = f(r, s, u_left[i])
-            k2 = f(r + h / 2, s + h / 2 * k1, u_mid[i])
-            k3 = f(r + h / 2, s + h / 2 * k2, u_mid[i])
-            k4 = f(r + h, s + h * k3, u_right[i])
-            s = s + h / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
-            nrm = abs(s[0]) + abs(s[1]) * rmax
-            if nrm > 1e100 or nrm < 1e-100:
-                s = s / nrm
-        L = m / rmax + s[1] / s[0]
-        # J_m' = (m/x) J_m - J_(m+1), and the same for Y
-        jp = m / x * jm[m] - jm[m + 1]
-        yp = m / x * ym[m] - ym[m + 1]
-        num = k * jp - L * jm[m]
-        den = k * yp - L * ym[m]
-        d = math.atan2(num, den)
-        # bring to (-pi/2, pi/2]
-        while d > math.pi / 2:
-            d -= math.pi
-        while d <= -math.pi / 2:
-            d += math.pi
-        out[m] = d
-    if m_max >= 2 and abs(math.sin(out[-1])) > 1e-3:
+    def solve(m_top, steps):
+        jy = ([bessel_j(m, x) for m in range(m_top + 2)],
+              _y_all(m_top + 1, x))
+        return _shifts_on_grid(potential, k, mass, m_top, rmax,
+                               breakpoints, steps, jy)
+
+    def converged_in_m(d):
+        return np.max(np.sin(d[-2:]) ** 2) < 1e-12
+
+    steps = int(n_steps)
+    out = solve(mm, steps)
+    while auto and not converged_in_m(out):
+        if mm >= 60:
+            raise RuntimeError("the partial waves do not die out by m = 60:"
+                               " the potential reaches too far for this k")
+        mm = min(60, 2 * mm)
+        out = solve(mm, steps)
+    if tolerance is not None:
+        for _ in range(6):
+            steps *= 2
+            finer = solve(mm, steps)
+            if np.max(np.abs(np.sin(finer - out))) <= float(tolerance):
+                out = finer
+                break
+            out = finer
+        else:
+            raise RuntimeError(
+                f"the phase shifts did not settle within {tolerance:g} rad "
+                f"after doubling the steps six times (to {steps}); check "
+                "breakpoints at the jumps of the potential")
+    if auto:
+        last = int(np.max(np.nonzero(np.sin(out) ** 2 >= 1e-12)[0],
+                          initial=0))
+        out = out[:max(last + 2, 1)]
+    elif mm >= 2 and abs(math.sin(out[-1])) > 1e-3:
         import warnings
-        warnings.warn(f"delta_{m_max} = {out[-1]:.3g} is not small: the "
+        warnings.warn(f"delta_{mm} = {out[-1]:.3g} is not small: the "
                       "cross sections may need more partial waves "
-                      "(raise m_max)", stacklevel=2)
+                      "(raise m_max, or use m_max='auto')", stacklevel=2)
     return out
 
 
@@ -550,7 +635,9 @@ def interference_correction(tau_over_tauphi, tau_over_tauso=0.0,
     """Zero-field interference correction to g (units of e^2/h, both
     spins): (1/pi)[(3/2) ln(x + 4y/3 + 2r/3) - (1/2) ln(x + 2r)], with
     x = tau/tau_phi, y = tau/tau_so, r = tau/tau_s (spin flips on
-    paramagnetic centres). Without spin-orbit coupling and flips it is
+    paramagnetic centres). It holds only for x + 2r well below 1 (since
+    0.40.0 a warning says so otherwise). Without spin-orbit coupling and
+    flips it is
     the weak-localization result (1/pi) ln(tau/tau_phi) < 0; with strong
     spin-orbit coupling it turns positive (antilocalization)."""
     x = np.asarray(tau_over_tauphi, dtype=float)
@@ -558,6 +645,11 @@ def interference_correction(tau_over_tauphi, tau_over_tauso=0.0,
     r = np.asarray(tau_over_taus, dtype=float)
     if np.any(x <= 0) or np.any(y < 0) or np.any(r < 0):
         raise ValueError("tau/tau_phi must be > 0, the others >= 0")
+    if np.any(x + 2.0 * r >= 1.0):
+        import warnings
+        warnings.warn("tau/tau_phi + 2 tau/tau_s reaches 1: the zero-field "
+                      "interference form holds only when phase breaking is "
+                      "much slower than momentum scattering", stacklevel=2)
     out = (1.5 * np.log(x + 4.0 * y / 3.0 + 2.0 * r / 3.0)
            - 0.5 * np.log(x + 2.0 * r)) / math.pi
     return float(out) if out.ndim == 0 else out
