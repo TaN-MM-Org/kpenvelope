@@ -7,7 +7,8 @@ describes every function used here.
 ## Examples
 
 Each example below runs as written, and the output shown is what it
-prints with kpenvelope 0.39.0 (all of them were rerun for this release).
+prints with kpenvelope 0.39.0 (all of them were rerun for that release;
+84 and 85 again for 0.40.0, with the same output).
 Numbers labeled illustrative are chosen for the example, not taken from
 a source.
 
@@ -4018,8 +4019,9 @@ taken as localized and only those above the edge conduct
 (`mobility_edge_conductance`). With the two edge values fitted to other
 insulating gases in the letter named in the code, this predicts the
 cooling and the thermopower of the gas of Pardon et al. as printed in
-the letter's Supplemental Material (a rise of 6 to 12 times; 0.23 to
-0.31 mV/K, here 0.30 at the top because E_F is given only as about
+the letter's Supplemental Material (a rise of 5.7 to 12 times and 0.23
+to 0.31 mV/K; here 5.5 and 11.5 times and 0.30 at the top, because the
+code sets E_F to exactly 6.8 meV, which the letter gives only as about
 6.8 meV). The edge also keeps the thermopower nearly flat, where
 without it the thermopower would rise 1.8 times.
 

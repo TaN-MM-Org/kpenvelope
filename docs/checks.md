@@ -5,7 +5,7 @@ the corrections made in earlier versions.
 
 ## How the results are checked
 
-452 automated tests run on every push and pull request, on Python 3.9,
+455 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.10 with the
 oldest NumPy (1.22.0) and SciPy (1.8.0) the package allows. Most
 numerical checks compare against an exact formula, a symmetry, or a
@@ -368,7 +368,7 @@ crossover" and its Supplemental Material.
   closed form (1e-8).
 - The neutral acceptor: radii 0.29 nm (hydrogenic) and 0.41 nm (from
   the 0.17 eV level); the singlet well binds one state at 0.0253 Ha*
-  (12.1 and 6.0 meV for the two radii), as printed; with a profile a
+  (12.1 and 6.1 meV for the two radii), as printed; with a profile a
   centre in the gas stays below the quantum limit, and one 5 nm away
   scatters less than a fifth as much.
 - Numbers of the letter: E_F = 12.6 meV, a_B = 0.29 nm, r_s = 6 and 11
@@ -386,9 +386,20 @@ crossover" and its Supplemental Material.
   edge above E_F gives g that vanishes on cooling; the closed form
   against a direct integral (1e-8); the thermopower of a degenerate gas
   without an edge against Mott's formula (2e-3); and the prediction of
-  the Supplemental Material for the gas of Pardon et al. (a rise of 6
-  and 12 times by 20 K, here 5.5 and 11.5; 0.23 to 0.31 mV/K, here
-  0.231 to 0.300; 1.8 times without an edge, here 1.83).
+  the Supplemental Material for the gas of Pardon et al. (a rise of 5.7
+  to 12 times by 20 K, here 5.5 and 11.5 with E_F set to exactly
+  6.8 meV; 0.23 to 0.31 mV/K, here 0.231 to 0.300; 1.8 times without an
+  edge, here 1.83).
+- Since 0.40.0: the batched solver (all partial waves and all steps as
+  2x2 step matrices, multiplied pairwise) equals a plain step-by-step
+  Runge-Kutta loop written separately in the test (1e-10); `m_max="auto"`
+  gives the leading shifts of a fixed m_max = 20 (1e-12), stops where
+  every later shift has sin^2 below 1e-12, and the same transport cross
+  section (1e-10); `tolerance=1e-9` from a 100-step grid reaches a
+  20000-step result (1e-8); the interference form warns outside its
+  range. The neutral-acceptor calculation of example 84 takes about
+  0.08 s per centre (0.70 s in 0.39.0) and the disk test 0.008 s
+  (0.34 s), with the same results to rounding.
 - The scaling law recovers R_c, z nu and every A_i from synthetic
   curves with 0.1 % noise.
 
