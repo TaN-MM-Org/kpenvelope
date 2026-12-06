@@ -51,8 +51,12 @@ Quantum corrections (conductance in units of e^2 / h, both spins):
   hbar >> 1), and the diffusive logarithm
   -(1/pi)[1 + 3(1 - ln(1 + F)/F)] ln(E_F / k_B T) (x << 1).
   `critical_fermi_liquid_constant` is the F (about -0.4545) below which
-  the logarithm makes a gas more conductive on cooling. The full
-  crossover functions f(x) and t(x; F) of that paper are not included.
+  the logarithm makes a gas more conductive on cooling. Since 0.41.0
+  also the full form at any x (limit="full"), with the crossover
+  functions f(x) and t(x; F) of that paper (`zna_f`, `zna_t`, Eqs.
+  (3.35) and (3.43)) computed by fixed-node quadrature to about 1e-15,
+  and `interaction_hall_correction`, the change of the Hall coefficient
+  at any x (Phys. Rev. B 64, 201201(R) (2001), Eqs. (18) to (20)).
 * `mobility_edge_conductance`: Mott's picture of an insulating gas:
   holes with k l below (kl)_c are localized and those above conduct at
   the Drude rate, at fixed density; and `edge_thermopower`.
@@ -93,6 +97,7 @@ __all__ = ["phase_shifts_2d", "cross_sections_2d", "profile_potential",
            "quantum_limit_conductance", "conductance_from_rate",
            "alloy_scattering_rate", "interference_correction",
            "dephasing_rate", "spin_orbit_ratio", "interaction_correction",
+           "zna_f", "zna_t", "interaction_hall_correction",
            "fermi_liquid_K", "critical_fermi_liquid_constant",
            "mobility_edge_conductance", "edge_thermopower",
            "ScalingFit", "fit_scaling_law", "hole_gas_numbers",
@@ -631,7 +636,7 @@ def alloy_scattering_rate(mass, x, offset_ev, a_nm, c_nm, z, weight,
 # --------------------------------------------------------------------
 
 def interference_correction(tau_over_tauphi, tau_over_tauso=0.0,
-                            tau_over_taus=0.0):
+                            tau_over_taus=0.0, cutoff=False):
     """Zero-field interference correction to g (units of e^2/h, both
     spins): (1/pi)[(3/2) ln(x + 4y/3 + 2r/3) - (1/2) ln(x + 2r)], with
     x = tau/tau_phi, y = tau/tau_so, r = tau/tau_s (spin flips on
@@ -645,6 +650,10 @@ def interference_correction(tau_over_tauphi, tau_over_tauso=0.0,
     r = np.asarray(tau_over_taus, dtype=float)
     if np.any(x <= 0) or np.any(y < 0) or np.any(r < 0):
         raise ValueError("tau/tau_phi must be > 0, the others >= 0")
+    if cutoff:
+        out = -(1.5 * np.log1p(1.0 / (x + 4.0 * y / 3.0 + 2.0 * r / 3.0))
+                - 0.5 * np.log1p(1.0 / (x + 2.0 * r))) / math.pi
+        return float(out) if out.ndim == 0 else out
     if np.any(x + 2.0 * r >= 1.0):
         import warnings
         warnings.warn("tau/tau_phi + 2 tau/tau_s reaches 1: the zero-field "
@@ -692,33 +701,256 @@ def _log_coeff(F):
     return 1.0 + 3.0 * (1.0 - ratio)
 
 
-def interaction_correction(gD, temperature_K, fermi_energy_ev, F,
-                           limit="ballistic"):
-    """The interaction correction to g (units of e^2/h) for short-range
-    disorder, in a limit of Zala, Narozhny and Aleiner (Phys. Rev. B 64,
-    214204 (2001), Eqs. (2.16)):
+# --------------------------------------------------------------------
+# the interaction correction at any k_B T tau / hbar (new in 0.41.0)
+# --------------------------------------------------------------------
+#
+# Zala, Narozhny and Aleiner, Phys. Rev. B 64, 214204 (2001), Eq. (3.35)
+# for f(x) and Eqs. (3.41b) to (3.41f) and (3.43) for t(x; F):
+#
+#   f(x) = (8/3) int_0^inf dz [d/dz (z coth z) - 1] B(2 x z),
+#
+# with B the bracket of Eq. (3.35), and t(x; F) the same integral with the
+# bracket of Eq. (3.43), which adds h_1 ... h_5 (functions of 2 x z and F
+# through Ht(u; y) = 1 / ((1 + y)^2 + (u y)^2) and H(u) = Ht(u; 1)).
+#
+# The integral is done on fixed Gauss-Legendre nodes in ln z, 40 panels
+# of 12 nodes from z = 1e-16 to z = 60 (the kernel falls as z exp(-2z)).
+# Checked against 30-digit adaptive quadrature (mpmath) for x from 1e-8
+# to 1e5 and F from -0.95 to 5: agreement to 1e-15.
 
-    limit="ballistic" (k_B T tau / hbar >> 1): K g_D k_B T / E_F,
-        K = 1 + 3F/(1 + F);
-    limit="diffusive" (k_B T tau / hbar << 1):
+_ZNA_ZMIN, _ZNA_ZMAX = 1e-16, 60.0
+_ZNA_NODES = None
+
+
+def _zna_nodes():
+    global _ZNA_NODES
+    if _ZNA_NODES is None:
+        a, b = math.log(_ZNA_ZMIN), math.log(_ZNA_ZMAX)
+        t, w = np.polynomial.legendre.leggauss(12)
+        edges = np.linspace(a, b, 41)
+        half = 0.5 * (edges[1:] - edges[:-1])
+        mid = 0.5 * (edges[1:] + edges[:-1])
+        s = (half[:, None] * t[None, :] + mid[:, None]).ravel()
+        ws = (half[:, None] * w[None, :]).ravel()
+        z = np.exp(s)
+        _ZNA_NODES = (z, _zna_kernel(z) * ws * z)
+    return _ZNA_NODES
+
+
+def _zna_kernel(z):
+    # d/dz (z coth z) - 1 = coth z - z / sinh^2 z - 1, written without
+    # cancellation: a series below z = 0.05, exponentials above
+    z = np.asarray(z, dtype=float)
+    out = np.empty_like(z)
+    s = z < 0.05
+    zs = z[s]
+    z2 = zs * zs
+    out[s] = zs * (2.0 / 3.0 + z2 * (-4.0 / 45.0 + z2 * (
+        12.0 / 945.0 - z2 * 8.0 / 4725.0))) - 1.0
+    zl = z[~s]
+    e = np.exp(-2.0 * zl)
+    d = -np.expm1(-2.0 * zl)
+    out[~s] = 2.0 * e / d - 4.0 * zl * e / (d * d)
+    return out
+
+
+def _ln1p_over(F):
+    # ln(1 + F) / F, also at and near F = 0
+    F = np.asarray(F, dtype=float)
+    small = np.abs(F) < 1e-4
+    safe = np.where(small, 1.0, F)
+    series = 1.0 - F / 2.0 + F * F / 3.0 - F ** 3 / 4.0
+    return np.where(small, series, np.log1p(safe) / safe)
+
+
+def _zna_bracket(u, F=None, reading="integral"):
+    xz = 0.5 * u
+    H = 1.0 / (4.0 + u * u)
+    at1 = np.arctan(1.0 / u)
+    lg = np.log1p(1.0 / (u * u))
+    tail = (2.0 / math.pi) * np.arctan(u) - 1.0
+    if F is None:
+        return ((xz / math.pi) * H * math.log(2.0) + (1.0 + H) * at1 / math.pi
+                + (xz / (2.0 * math.pi)) * (0.5 + H) * lg + tail)
+    Ha = 1.0 / ((2.0 + 2.0 * F) ** 2 + (u * (1.0 + 2.0 * F)) ** 2)
+    Hb = 1.0 / ((1.0 + F) ** 2 + (u * F) ** 2)
+    L = _ln1p_over(F)
+    u2 = u * u
+    h1 = Ha * (5.0 + 6.0 * F - 4.0 * (2.0 + 3.0 * F) * H)
+    h2 = h1 + Hb * (-0.5 * (1.0 + F) + F * u2 * (0.5 - (1.0 + F) * Hb))
+    h3 = (Ha * (-1.0 - 2.0 * F + (2.0 + 3.0 * F) * H)
+          + 0.5 * F * Hb * (1.0 + F * u2 * Hb))
+    c = (0.5 - 2.0 * F) if reading == "integral" else (0.5 - 0.5 * F)
+    h5 = (2.0 * F - 1.0) * Ha + Hb * Hb * (
+        c * (1.0 + F) ** 2 - F * F * u2 * (0.5 + 2.0 * F))
+    h4 = Hb * (0.5 * (5.0 * F - 3.0) + (1.0 - F * F) * L) + h5 * (1.0 + F) * L
+    return ((xz / math.pi) * ((H + h1) * math.log(2.0) + h4)
+            + (1.0 + H + u2 * h3) * at1 / math.pi
+            + (xz / (2.0 * math.pi)) * (0.5 + H + h2) * lg + tail)
+
+
+def _zna_x(x):
+    x = np.asarray(x, dtype=float)
+    if not np.all(np.isfinite(x)) or np.any(x < 0) or np.any(x > 1e8):
+        raise ValueError("x = k_B T tau / hbar must lie in [0, 1e8]")
+    return x
+
+
+def zna_f(x):
+    """The crossover function f(x) of Zala, Narozhny and Aleiner (Phys.
+    Rev. B 64, 214204 (2001), Eq. (3.35)), x = k_B T tau / hbar: the
+    singlet (charge) channel of the interaction correction at any x.
+    f(0) = 1; for small x, f = 1 - gamma_1 x + (pi/6) x ln x with
+    gamma_1 = -zeta'(2)/pi + (pi/6)(C + ln(2)/3) = 0.7216 (their
+    Eq. (2.17b)); for large x it falls as ln(x)/x (Eq. (2.17a)). Scalar
+    or array; exact to about 1e-15 (see the comment above)."""
+    x = _zna_x(x)
+    z, kw = _zna_nodes()
+    pos = np.where(x > 0, x, 1.0)
+    u = 2.0 * pos[..., None] * z
+    out = (8.0 / 3.0) * np.sum(kw * _zna_bracket(u), axis=-1)
+    out = np.where(x > 0, out, 1.0)
+    return float(out) if out.ndim == 0 else out
+
+
+def zna_t(x, F, reading="integral"):
+    """The triplet crossover function t(x; F) of Zala, Narozhny and Aleiner
+    (Phys. Rev. B 64, 214204 (2001), Eqs. (3.41b-f) and (3.43)),
+    x = k_B T tau / hbar, F = F_0^sigma > -1. t(0; F) = 1.
+
+    reading : "integral" (default) is the integral as printed. Its small-x
+        slope differs from the printed small-x limit, Eq. (2.18), by
+        exactly (pi/3) ln(1 + F)/(1 + F) (checked here to 1e-6 for F from
+        -0.6 to 1; the x ln x term agrees). "limit" reads the coefficient
+        (1/2 - 2F)(1 + F)^2 of h_5 as (1/2 - F/2)(1 + F)^2, which makes
+        the integral agree with the printed limit (also to 1e-6). Which
+        printed formula holds the misprint is not settled; the letter
+        cited in the module docstring uses "integral" and reports both.
+    Scalar or array (x and F broadcast)."""
+    if reading not in ("integral", "limit"):
+        raise ValueError("reading must be 'integral' or 'limit'")
+    x = _zna_x(x)
+    F = np.asarray(F, dtype=float)
+    if not np.all(np.isfinite(F)) or np.any(F <= -1.0):
+        raise ValueError("F must exceed -1")
+    x, F = np.broadcast_arrays(x, F)
+    z, kw = _zna_nodes()
+    pos = np.where(x > 0, x, 1.0)
+    u = 2.0 * pos[..., None] * z
+    out = (8.0 / 3.0) * np.sum(kw * _zna_bracket(u, F[..., None], reading),
+                               axis=-1)
+    out = np.where(x > 0, out, 1.0)
+    return float(out) if out.ndim == 0 else out
+
+
+def interaction_correction(gD, temperature_K, fermi_energy_ev, F,
+                           limit="ballistic", t_reading="integral",
+                           smeared=None):
+    """The interaction correction to g (units of e^2/h) for short-range
+    disorder, from Zala, Narozhny and Aleiner (Phys. Rev. B 64, 214204
+    (2001), Eqs. (2.16)), with x = k_B T tau / hbar = g_D k_B T / (2 E_F)
+    for one band:
+
+    limit="full" (since 0.41.0, any x):
+        2x[1 - (3/8) f(x)] + (6F/(1 + F)) x[1 - (3/8) t(x; F)]
+        - (1/pi)[1 + 3(1 - ln(1 + F)/F)] ln(E_F / k_B T);
+    limit="ballistic" (x >> 1): K g_D k_B T / E_F, K = 1 + 3F/(1 + F);
+    limit="diffusive" (x << 1):
         -(1/pi)[1 + 3(1 - ln(1 + F)/F)] ln(E_F / k_B T).
 
     gD : Drude conductance; F : the Fermi-liquid constant (F_0^sigma).
-    The crossover between the limits needs the functions f and t of that
-    paper, which are not included."""
+    For "full" only: t_reading picks t(x; F) ("integral" or "limit", see
+    `zna_t`, or "singlet" for t = f, its F -> infinity form); smeared, if
+    given, replaces k_B T / E_F in the prefactor of the two linear terms
+    (not in x), for a thermally smeared density ripple. gD, the
+    temperature and smeared may be arrays (broadcast)."""
     T = np.asarray(temperature_K, dtype=float)
     ef = _pos("Fermi energy", fermi_energy_ev)
     if np.any(T <= 0):
         raise ValueError("temperature must be positive")
     kt = _KB_EV * T
     if limit == "ballistic":
-        out = fermi_liquid_K(F) * float(gD) * kt / ef
+        out = fermi_liquid_K(F) * np.asarray(gD, dtype=float) * kt / ef
     elif limit == "diffusive":
         out = -_log_coeff(F) / math.pi * np.log(ef / kt)
+    elif limit == "full":
+        g = np.asarray(gD, dtype=float)
+        if np.any(g <= 0) or not np.all(np.isfinite(g)):
+            raise ValueError("gD must be positive")
+        if t_reading not in ("integral", "limit", "singlet"):
+            raise ValueError("t_reading must be 'integral', 'limit' or "
+                             "'singlet'")
+        Fv = float(F)
+        x = g * kt / (2.0 * ef)
+        xs = x if smeared is None else g * np.asarray(smeared, float) / 2.0
+        fx = zna_f(x)
+        tx = fx if t_reading == "singlet" else zna_t(x, Fv, t_reading)
+        out = (2.0 * xs * (1.0 - 0.375 * fx)
+               + 6.0 * Fv / (1.0 + Fv) * xs * (1.0 - 0.375 * tx)
+               - _log_coeff(Fv) / math.pi * np.log(ef / kt))
     else:
-        raise ValueError("limit must be 'ballistic' or 'diffusive'")
+        raise ValueError("limit must be 'full', 'ballistic' or 'diffusive'")
     out = np.asarray(out)
     return float(out) if out.ndim == 0 else out
+
+
+def _fj_series(F, j):
+    # f_j(F) = F^-j (ln(1 + F) + sum_{n=1}^{j} (-F)^n / n)
+    #        = sum_{m>=1} (-1)^(j+m+1) F^m / (j + m), for |F| < 0.3
+    m = np.arange(1, 60)
+    return np.sum(((-1.0) ** (j + m + 1)) * F[..., None] ** m / (j + m),
+                  axis=-1)
+
+
+def _hall_lng(F):
+    # ln G(F) of the Hall interpolation formula
+    F = np.asarray(F, dtype=float)
+    small = np.abs(F) < 0.3
+    Fs = np.where(small, F, 0.0)
+    Fl = np.where(small, 0.5, F)
+    fj = []
+    for j in range(4):
+        direct = (np.log1p(Fl) + sum((-Fl) ** n / n for n in range(1, j + 1))
+                  ) / Fl ** j
+        fj.append(np.where(small, _fj_series(Fs, j), direct))
+    return 4.0 / 11.0 * (-5.0 * fj[3] - 12.0 * fj[2] - 3.0 * fj[1]
+                         + 4.0 * fj[0])
+
+
+def interaction_hall_correction(gD, temperature_K, fermi_energy_ev, F):
+    """The relative change of the Hall resistivity from the interaction,
+    delta rho_xy / rho_xy, at any x = k_B T tau / hbar = g_D k_B T /
+    (2 E_F) (new in 0.41.0): the interpolation formulas of Zala,
+    Narozhny and Aleiner, Phys. Rev. B 64, 201201(R) (2001), Eqs. (18)
+    to (20), singlet plus triplet, with g_D in units of e^2/h:
+
+        (2 / (pi g_D)) [1 + 3 h] ln(1 + (11 pi / 192) / x),
+        h = 1 - (1/F) ln[(1 + F + x G(F)) / (1 + x)],
+        ln G(F) = (4/11)[-5 f_3 - 12 f_2 - 3 f_1 + 4 f_0](F),
+        f_j(F) = F^-j (ln(1 + F) + sum_{n=1}^{j} (-F)^n / n).
+
+    G(F) = 1 + F + (3/22) F^2 + ... (as printed). Interference leaves the
+    Hall coefficient unchanged, so this is the whole quantum correction to
+    it. The Hall density reads p (1 - delta rho_xy / rho_xy) to first
+    order. gD and the temperature may be arrays."""
+    g = np.asarray(gD, dtype=float)
+    T = np.asarray(temperature_K, dtype=float)
+    ef = _pos("Fermi energy", fermi_energy_ev)
+    if np.any(T <= 0) or np.any(g <= 0):
+        raise ValueError("temperature and gD must be positive")
+    Fv = float(F)
+    if not Fv > -1.0:
+        raise ValueError("F must exceed -1")
+    x = g * _KB_EV * T / (2.0 * ef)
+    if Fv == 0.0:
+        h = np.zeros_like(x)
+    else:
+        gm1 = math.expm1(float(_hall_lng(Fv)))      # G - 1, kept exact
+        h = 1.0 - np.log1p((Fv + x * gm1) / (1.0 + x)) / Fv
+    out = 2.0 / (math.pi * g) * (1.0 + 3.0 * h) * np.log1p(
+        11.0 * math.pi / 192.0 / x)
+    return float(out) if np.ndim(out) == 0 else out
 
 
 def critical_fermi_liquid_constant():

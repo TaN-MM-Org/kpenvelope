@@ -101,18 +101,18 @@ from .disorder import (NEUTRAL_ACCEPTOR_WELLS, ScalingFit,
                        critical_fermi_liquid_constant, cross_sections_2d,
                        dephasing_rate, edge_thermopower, erginsoy_rate,
                        fermi_liquid_K, fit_scaling_law, hole_gas_numbers,
-                       interaction_correction, interference_correction,
-                       mobility_edge_conductance, neutral_acceptor_scattering,
+                       interaction_correction, interaction_hall_correction,
+                       interference_correction, mobility_edge_conductance, neutral_acceptor_scattering,
                        neutral_impurity_conductance, parallel_path_hall_ratio,
                        patchy_hall_ratio, phase_shifts_2d, poole_frenkel_lowering,
                        profile_potential, quantum_limit_conductance,
-                       spin_orbit_ratio, two_band_hall_ratio)
+                       spin_orbit_ratio, two_band_hall_ratio, zna_f, zna_t)
 from .linecharge import (PUBLISHED_CONSTRAINTS, Constraint,
                          LineChargePosterior, combine_line_charge,
                          line_charge_error_from_density, plan_holography,
                          plan_sum_rule)
 
-__version__ = "0.40.0"
+__version__ = "0.41.0"
 __all__ = [
     "WurtziteParameters", "demo_single_band", "gan_rinke2008",
     "aln_rinke2008", "assemble_hamiltonian", "solve_subbands",
@@ -178,10 +178,10 @@ __all__ = [
     "cross_sections_2d", "dephasing_rate", "edge_thermopower",
     "erginsoy_rate", "fermi_liquid_K", "fit_scaling_law",
     "hole_gas_numbers", "interaction_correction",
-    "interference_correction", "mobility_edge_conductance",
+    "interaction_hall_correction", "interference_correction", "mobility_edge_conductance",
     "neutral_acceptor_scattering", "neutral_impurity_conductance",
     "parallel_path_hall_ratio", "patchy_hall_ratio", "phase_shifts_2d",
     "poole_frenkel_lowering", "profile_potential",
     "quantum_limit_conductance", "spin_orbit_ratio",
-    "two_band_hall_ratio",
+    "two_band_hall_ratio", "zna_f", "zna_t",
 ]
