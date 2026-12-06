@@ -1,6 +1,9 @@
 """Tests for 0.41.0: the interaction correction of Zala, Narozhny and
 Aleiner at any k_B T tau / hbar, its Hall counterpart, and the six-gas fit
-of the letter that uses them (F = -0.453 in its code)."""
+of the letter that uses them (F = -0.453 in its code). The inputs of that
+fit, tests/data/six_hole_gases.json, were written out by the letter's code;
+their "_source" entry names the code, its version and the papers the
+curves come from."""
 import json
 import math
 import os
