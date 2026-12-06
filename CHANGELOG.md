@@ -4,6 +4,38 @@ Every physical claim added in any release is pinned by a test against
 an exact result; the release notes on GitHub carry the full anchor
 lists.
 
+## 0.40.0 (2026-12-06)
+
+Faster and more robust exact scattering, and the numbers of the revised
+Supplemental Material of the Mg-capped hole-gas letter. No result
+changes beyond rounding.
+
+### Added
+
+- `phase_shifts_2d(..., m_max="auto")`: adds partial waves until the
+  last two have sin^2 below 1e-12 (at most 60).
+- `phase_shifts_2d(..., tolerance=...)`: doubles the Runge-Kutta steps
+  until two results agree within the tolerance, or says that they do
+  not after six doublings.
+- `interference_correction` warns when tau/tau_phi + 2 tau/tau_s reaches
+  1, outside the range of the zero-field form.
+
+### Changed
+
+- `phase_shifts_2d` solves all partial waves at once: each Runge-Kutta
+  step of the linear radial equation is a 2x2 matrix, and all of them
+  are built together and multiplied pairwise, instead of a Python loop
+  over the steps. The Gauss-Legendre nodes of the Bessel function Y are
+  kept between calls and all orders come from one evaluation. The
+  neutral-acceptor calculation of example 84 takes 0.08 s per centre
+  instead of 0.70 s, and a disk potential 0.008 s instead of 0.34 s;
+  the new tests check the batched solver against a plain step-by-step
+  loop (1e-10).
+- The tests and documentation quote the revised Supplemental Material:
+  6.1 meV (not 6.0) for the acceptor radius from the level, a_B / 2
+  printed as 0.14 nm, and a rise of 5.7 to 12 times for the gas of
+  Pardon et al.
+
 ## 0.39.0 (2026-12-05)
 
 Low-temperature transport of two-dimensional hole gases
