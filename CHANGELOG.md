@@ -4,6 +4,25 @@ Every physical claim added in any release is pinned by a test against
 an exact result; the release notes on GitHub carry the full anchor
 lists.
 
+## 0.42.0 (2026-12-06)
+
+Only the top states, on fine grids. Every earlier result is unchanged:
+the new path is an option.
+
+### Added
+
+- `solve_subbands(..., method="sparse")`, `subband_energies(...,
+  method="sparse")`, `top_eigenpairs(..., method=...)` and
+  `set_eigensolver` / `get_eigensolver`: the top states by shift-invert
+  Lanczos (`scipy.sparse.linalg.eigsh` about a shift just above the
+  Gershgorin bound of each exact block), with a fixed starting vector
+  (the same bits on every call), a residual check of every eigenpair and
+  a dense fallback. Energies equal the dense ones to about 1e-13 eV; on
+  a 1601-point grid a solve took 8 to 12 s instead of about 45 s on a
+  2-core machine (example 87). Needs SciPy (the `device` extra); the
+  default `"dense"` needs only NumPy.
+- Example 87; 7 new tests (471 in all).
+
 ## 0.41.0 (2026-12-06)
 
 The interaction correction of Zala, Narozhny and Aleiner at any
