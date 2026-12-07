@@ -284,7 +284,10 @@ answers only the page it served (each start makes a random token).
   momentum; `assemble_hamiltonian` builds the matrix it solves.
   `HBAR2_OVER_2M0` is hbar^2/2m0 = 0.0380998 eV nm^2.
   `subband_energies` (new in 0.14.0) gives the same energies, bit for
-  bit, without the envelopes.
+  bit, without the envelopes. Both take `method="sparse"` (new in
+  0.42.0): only the top states, by shift-invert Lanczos, much faster on
+  fine grids; `set_eigensolver` makes that the choice for every solve,
+  also inside the loops and the other tools (example 87).
 - `layered_profile(z, layers)`: per-point materials and band edges
   from a list of `(thickness_nm, params, band_edge_eV)` layers.
 - `solve_heterostructure`, `assemble_heterostructure`: the same for

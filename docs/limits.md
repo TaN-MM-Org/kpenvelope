@@ -134,7 +134,14 @@ The limits of each part of the package, in detail. The
   about 0.2 s, 2 s and 23 s at finite momentum (times vary with the
   machine and its load); loops and momentum grids multiply that. A
   strain that couples the two halves makes a finite-momentum solve
-  several times slower.
+  several times slower. Since 0.42.0 `method="sparse"` (or
+  `set_eigensolver("sparse")` for every solve) finds only the top
+  states by shift-invert Lanczos, whose cost grows about as N; the
+  matrix is still assembled densely (6 N x 6 N, about 1.5 GB at 1601
+  points), so on very fine grids the assembly and its memory set the
+  limit (example 87: about 45 s dense, 8 to 12 s sparse, on a 2-core
+  machine). Its energies agree with the dense ones to about 1e-13 eV,
+  not bit for bit, which is why it is not the default.
 - The Rashba term is for the conduction-band companion problem. The
   valence-band k-linear terms beyond the six-band Chuang-Chang model
   are not included: no vetted coefficients in our sources.

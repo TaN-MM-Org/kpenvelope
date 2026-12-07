@@ -5,7 +5,7 @@ the corrections made in earlier versions.
 
 ## How the results are checked
 
-464 automated tests run on every push and pull request, on Python 3.9,
+471 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.10 with the
 oldest NumPy (1.22.0) and SciPy (1.8.0) the package allows. Most
 numerical checks compare against an exact formula, a symmetry, or a
@@ -38,6 +38,16 @@ the tests use:
   grid below 0.35 times the error on the coarser one; the decay into the
   barrier matches the analytic decay constant to 1 %; deeper barriers
   approach the hard-wall level.
+
+- The sparse eigensolver (new in 0.42.0): at 101 and 401 points, at
+  zero and finite in-plane momentum, in a tilting field, its eight top
+  energies equal the dense ones to 1e-11 eV and the projectors onto the
+  three top levels to 1e-9; its energies-only path gives the same bits,
+  and so does a second call. On a random banded Hermitian matrix with
+  no block structure it finds numpy's top five eigenvalues to 1e-10
+  with residuals below 1e-9; pieces too small for it are diagonalized
+  densely (the same bits as `"dense"`); `set_eigensolver` changes the
+  default and gives back the old one, and unknown methods are refused.
 
 **Cited parameters**
 

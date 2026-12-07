@@ -9,7 +9,7 @@ describes every function used here.
 Each example below runs as written, and the output shown is what it
 prints with kpenvelope 0.39.0 (all of them were rerun for that release;
 84 and 85 again for 0.40.0 and 0.41.0, with the same output; 86 is new
-in 0.41.0).
+in 0.41.0 and 87 in 0.42.0).
 Numbers labeled illustrative are chosen for the example, not taken from
 a source.
 
@@ -4072,6 +4072,46 @@ logarithm nearly vanishes, so the column "diffusive" is almost zero.
 column is the relative change of the Hall resistivity
 (`interaction_hall_correction`): under 1 %, so the interaction barely
 moves the Hall density of such a gas.
+
+### 87. Fine grids: only the top states (new in 0.42.0)
+
+```python
+import numpy as np
+import kpenvelope as kp
+
+# A 40 nm GaN layer on a fine 0.025 nm grid (1601 points) under a tilting
+# field (illustrative): the eight top states at an in-plane momentum.
+p = kp.gan_rinke2008()
+z = np.linspace(0.0, 40.0, 1601)
+v = 0.01 * z
+E_dense, F_dense = kp.solve_subbands(p, z, 0.2, 0.0, potential=v, n_states=8)
+E_sparse, F_sparse = kp.solve_subbands(p, z, 0.2, 0.0, potential=v, n_states=8,
+                                       method="sparse")
+print("top levels (meV):", np.round(1e3 * E_sparse[::2], 3))
+dens = lambda F: (np.abs(F[:6]) ** 2).sum(axis=(0, 1))    # three full levels
+print("energies agree to 1e-12 eV:", np.max(np.abs(E_dense - E_sparse)) < 1e-12)
+print("densities agree to 1e-10 per nm:",
+      np.max(np.abs(dens(F_dense) - dens(F_sparse))) < 1e-10)
+```
+
+```
+top levels (meV): [-16.416 -26.538 -37.818 -46.44 ]
+energies agree to 1e-12 eV: True
+densities agree to 1e-10 per nm: True
+```
+
+`solve_subbands` diagonalizes the whole matrix, 6 N states, and keeps
+the top few; its cost grows as N^3. With `method="sparse"` it finds
+only the top states, by shift-invert Lanczos (ARPACK, through SciPy)
+on the banded matrix, piece by piece as before, and checks every state
+by its residual, falling back to the dense path where the check fails
+or a piece is small. On this 1601-point grid the dense solve took about
+45 s and the sparse one 8 to 12 s on a 2-core machine (the dense
+assembly of the matrix is the rest). The energies agree to about
+1e-13 eV, not bit for bit, so the default stays `"dense"`;
+`kp.set_eigensolver("sparse")` switches every solve, also in the
+self-consistent loops. Here the levels come in Kramers pairs, so every
+second energy is printed.
 
 ## Tutorials
 
