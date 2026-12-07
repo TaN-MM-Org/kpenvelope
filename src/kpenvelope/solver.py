@@ -35,6 +35,25 @@ whenever it falls apart into them, which is exact in exact arithmetic:
   imaginary part is at rounding level (at most 1e-14 times the largest
   element); otherwise the complex block is diagonalized as in v0.14.0.
 
+Only the top states, by shift-invert Lanczos (new in v0.42.0, the
+option ``method="sparse"`` of `solve_subbands`, `subband_energies` and
+`top_eigenpairs`, or for every solve at once `set_eigensolver`). The
+assembled matrix is banded: its finite differences couple only
+neighboring grid points. A dense diagonalization finds all 6N states
+at a cost that grows as N^3; the holes need only the top few. With
+``"sparse"`` each piece above is handed to ARPACK's Lanczos method
+(scipy.sparse.linalg.eigsh) in shift-invert mode about a shift just
+above the top of its spectrum (its Gershgorin bound), which finds the
+eigenvalues nearest the shift, the top ones, with one sparse LU
+factorization of the banded matrix (cost growing about as N). Each
+piece returns two states more than asked for, and every eigenpair is
+checked by its residual |H x - E x| (at most 1e-9 of the largest
+matrix element); a piece that fails the check, or is too small for the
+method (fewer than 60 rows, or fewer than 4 times the states asked
+for), is diagonalized densely instead. The energies agree with the
+dense path to about 1e-13 eV but not bit for bit, so the default stays
+``"dense"`` and every earlier result is unchanged.
+
 The test suite checks the energies against the dense diagonalization
 of the full matrix (the pre-0.14 path), and the real blocks against
 the complex ones of v0.14.0, and the eigenvectors through the
@@ -53,6 +72,86 @@ _TR = (3, 4, 5, 0, 1, 2)
 
 # largest neglected U/L coupling, relative to the largest element
 _SPLIT_TOL = 1e-14
+
+# the eigensolver used when none is named (new in v0.42.0)
+_DEFAULT = {"method": "dense"}
+_METHODS = ("dense", "sparse")
+
+
+def set_eigensolver(method: str = "dense") -> str:
+    """Choose how every solve finds the top states, also inside the
+    self-consistent loops and the other tools that call the solver (new
+    in v0.42.0): "dense" (the default; all states, as in earlier
+    versions) or "sparse" (shift-invert Lanczos for the top states only;
+    see the module docstring). Returns the previous choice, so that it
+    can be restored."""
+    if method not in _METHODS:
+        raise ValueError(f"method must be one of {_METHODS}; got "
+                         f"{method!r}")
+    if method == "sparse":
+        _need_scipy()
+    old = _DEFAULT["method"]
+    _DEFAULT["method"] = method
+    return old
+
+
+def get_eigensolver() -> str:
+    """The eigensolver in use when none is named (see
+    `set_eigensolver`)."""
+    return _DEFAULT["method"]
+
+
+def _need_scipy():
+    try:
+        import scipy.sparse.linalg  # noqa: F401
+    except ImportError:
+        raise ImportError('method="sparse" needs SciPy (pip install '
+                          '"kpenvelope[device]"); the default "dense" '
+                          "needs only NumPy") from None
+
+
+def _method(method):
+    if method is None:
+        method = _DEFAULT["method"]
+    if method not in _METHODS:
+        raise ValueError(f"method must be one of {_METHODS}; got "
+                         f"{method!r}")
+    if method == "sparse":
+        _need_scipy()
+    return method
+
+
+def _top_sparse(M, top, vectors):
+    """The top eigenpairs of a Hermitian matrix by shift-invert Lanczos
+    (module docstring), descending; None when the matrix is too small
+    for the method or an eigenpair fails its residual check."""
+    import scipy.sparse as sp
+    from scipy.sparse.linalg import eigsh
+    size = M.shape[0]
+    k = top + 2
+    if size < 60 or size < 4 * k:
+        return None
+    A = sp.csc_matrix(M)
+    d = np.real(A.diagonal())
+    rad = np.asarray(abs(A).sum(axis=1)).ravel() - np.abs(d)
+    scale = float(np.abs(M).max())
+    ub = float(np.max(d + rad))
+    sigma = ub + 1e-3 * max(1.0, abs(ub), scale)
+    # a fixed starting vector: the same matrix gives the same bits on
+    # every call (ARPACK's own random start differs from call to call)
+    v0 = np.random.default_rng(12345).standard_normal(size)
+    if np.iscomplexobj(M):
+        v0 = v0.astype(complex)
+    try:
+        w, v = eigsh(A, k=k, sigma=sigma, which="LM", tol=0.0, v0=v0)
+    except Exception:                          # pragma: no cover
+        return None
+    res = np.abs(A @ v - v * w[None, :]).max(axis=0)
+    if not np.all(np.isfinite(w)) or float(res.max()) > 1e-9 * max(scale,
+                                                                   1e-300):
+        return None
+    order = np.argsort(-w, kind="stable")
+    return w[order], (v[:, order] if vectors else None)
 
 
 def _groups(H, n):
@@ -80,17 +179,21 @@ def _groups(H, n):
     return [out[r] for r in sorted(out)]
 
 
-def _eig(M, vectors):
+def _eig(M, vectors, top=None):
     # eigh also when only the eigenvalues are wanted: eigvalsh takes a
     # different LAPACK path whose eigenvalues differ in the last bits,
     # and the energies-only helpers must equal solve_subbands exactly
     if not np.iscomplexobj(M) or not M.imag.any():
         M = M.real
+    if top is not None:                        # method="sparse"
+        r = _top_sparse(M, top, True)
+        if r is not None:
+            return r[0], (r[1] if vectors else None)
     vals, vecs = np.linalg.eigh(M)
     return vals, (vecs if vectors else None)
 
 
-def _split_groups(H, n, groups, vectors):
+def _split_groups(H, n, groups, vectors, top=None):
     """Diagonalize each component group on its own. Returns a list of
     (eigenvalues, eigenvectors or None, index array into the 6n
     space)."""
@@ -127,7 +230,7 @@ def _split_groups(H, n, groups, vectors):
                     hit = (vals0, None if vecs0 is None else np.conj(vecs0))
                     break
         if hit is None:
-            vals, vecs = _eig(M, vectors)
+            vals, vecs = _eig(M, vectors, top)
             cache.append((M, vals, vecs))
         else:
             vals, vecs = hit
@@ -197,7 +300,7 @@ def _real_gauge(M, n):
     return d, Mg.real
 
 
-def _eig_block(M, n, vectors):
+def _eig_block(M, n, vectors, top=None):
     """Eigenpairs of one Chuang-Chang block: as a real symmetric
     matrix after the diagonal phase change of `_real_gauge` when one
     exists (about three times faster than the complex
@@ -205,23 +308,31 @@ def _eig_block(M, n, vectors):
     g = _real_gauge(M, n)
     if g is not None:
         d, R = g
-        vals, vecs = np.linalg.eigh(R)
+        r = _top_sparse(R, top, True) if top is not None else None
+        if r is not None:
+            vals, vecs = r
+        else:
+            vals, vecs = np.linalg.eigh(R)
         return vals, (d[:, None] * vecs if vectors else None)
-    return _eig(M, vectors)
+    return _eig(M, vectors, top)
 
 
 def top_eigenpairs(H, n: int, n_states: int, kx: float = 0.0,
-                   ky: float = 0.0, vectors: bool = True) -> tuple:
+                   ky: float = 0.0, vectors: bool = True,
+                   method: str | None = None) -> tuple:
     """The n_states highest eigenvalues (descending) of the assembled
     6n x 6n Hermitian matrix H, and, with ``vectors``, their
     eigenvectors as the columns of a (6n, n_states) array.
 
     Exact block structure is used where it exists (module docstring);
     otherwise this is the dense diagonalization of earlier versions.
+    method : "dense", "sparse" or None (the choice of `set_eigensolver`;
+        new in v0.42.0, see the module docstring).
     """
+    top = n_states if _method(method) == "sparse" else None
     groups = _groups(H, n)
     if len(groups) > 1:
-        res = _split_groups(H, n, groups, vectors)
+        res = _split_groups(H, n, groups, vectors, top)
         vals = np.concatenate([r[0] for r in res])
         order = np.argsort(-vals, kind="stable")[:n_states]
         if not vectors:
@@ -237,8 +348,8 @@ def top_eigenpairs(H, n: int, n_states: int, kx: float = 0.0,
     if kx != 0.0 or ky != 0.0:
         up, lo, coupling, w = _split_upper_lower(H, n, kx, ky)
         if coupling <= _SPLIT_TOL * float(np.abs(H).max()):
-            vu, xu = _eig_block(up, n, vectors)
-            vl, xl = _eig_block(lo, n, vectors)
+            vu, xu = _eig_block(up, n, vectors, top)
+            vl, xl = _eig_block(lo, n, vectors, top)
             vals = np.concatenate([vu, vl])
             order = np.argsort(-vals, kind="stable")[:n_states]
             if not vectors:
@@ -253,6 +364,12 @@ def top_eigenpairs(H, n: int, n_states: int, kx: float = 0.0,
                 out[:, :3, col] = s * u
                 out[:, 3:, col] = sign * s * np.conj(w)[None, :] * u
             return vals[order], out.reshape(6 * n, order.size)
+    if top is not None:
+        r = _top_sparse(H, top, vectors)
+        if r is not None:
+            vals, vecs = r
+            return vals[:n_states], (vecs[:, :n_states] if vectors
+                                     else None)
     # dense: exactly the path of earlier versions
     vals, vecs = np.linalg.eigh(H)
     order = np.argsort(vals)[::-1][:n_states]
@@ -284,7 +401,7 @@ def envelopes_from_vectors(vecs, n, dz):
 
 def solve_subbands(p, z, kx: float = 0.0, ky: float = 0.0,
                    potential=None, n_states: int = 8,
-                   strain=None) -> tuple:
+                   strain=None, method: str | None = None) -> tuple:
     """Solve for the top valence states (the ones holes occupy).
 
     Returns (energies, envelopes):
@@ -293,6 +410,9 @@ def solve_subbands(p, z, kx: float = 0.0, ky: float = 0.0,
           such that sum_m integral |F_m|^2 dz = 1.
     strain : optional symmetric 3 x 3 tensor, passed to the assembly
         (requires cited D1..D6 on the parameter set).
+    method : "dense" (all states), "sparse" (shift-invert Lanczos for
+        the top states, much faster on fine grids; new in v0.42.0) or
+        None, the choice of `set_eigensolver` ("dense" unless changed).
 
     Since v0.14.0 the matrix is diagonalized in exact independent blocks
     where it has them (see the module docstring): the energies agree
@@ -307,16 +427,22 @@ def solve_subbands(p, z, kx: float = 0.0, ky: float = 0.0,
     z = check_grid(z)
     n_states = check_n_states(n_states, z.size)
     H = assemble_hamiltonian(p, z, kx, ky, potential, strain=strain)
-    vals, vecs = top_eigenpairs(H, z.size, n_states, kx, ky)
+    # method passed only when named, so that code replacing
+    # top_eigenpairs with a function of the earlier signature still works
+    kw = {} if method is None else {"method": method}
+    vals, vecs = top_eigenpairs(H, z.size, n_states, kx, ky, **kw)
     return vals, envelopes_from_vectors(vecs, z.size, z[1] - z[0])
 
 
 def subband_energies(p, z, kx: float = 0.0, ky: float = 0.0,
                      potential=None, n_states: int = 8,
-                     strain=None) -> np.ndarray:
-    """The energies of `solve_subbands` (bit for bit) without building
-    the envelopes (new in v0.14.0). Descending, eV."""
+                     strain=None, method: str | None = None) -> np.ndarray:
+    """The energies of `solve_subbands` (bit for bit, with the same
+    `method`) without building the envelopes (new in v0.14.0).
+    Descending, eV."""
     z = check_grid(z)
     n_states = check_n_states(n_states, z.size)
     H = assemble_hamiltonian(p, z, kx, ky, potential, strain=strain)
-    return top_eigenpairs(H, z.size, n_states, kx, ky, vectors=False)[0]
+    kw = {} if method is None else {"method": method}
+    return top_eigenpairs(H, z.size, n_states, kx, ky, vectors=False,
+                          **kw)[0]

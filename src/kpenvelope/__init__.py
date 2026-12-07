@@ -40,7 +40,8 @@ from .hamiltonian import assemble_hamiltonian, HBAR2_OVER_2M0
 from .heterostructure import (assemble_heterostructure,
                               heterostructure_energies, layered_profile,
                               solve_heterostructure)
-from .solver import solve_subbands, subband_energies
+from .solver import (get_eigensolver, set_eigensolver, solve_subbands,
+                     subband_energies)
 from .selfconsistent import (KB_EV_PER_K, fill_subbands_kgrid,
                              fill_subbands_thermal, solve_self_consistent,
                              solve_self_consistent_hetero,
@@ -112,10 +113,11 @@ from .linecharge import (PUBLISHED_CONSTRAINTS, Constraint,
                          line_charge_error_from_density, plan_holography,
                          plan_sum_rule)
 
-__version__ = "0.41.0"
+__version__ = "0.42.0"
 __all__ = [
     "WurtziteParameters", "demo_single_band", "gan_rinke2008",
     "aln_rinke2008", "assemble_hamiltonian", "solve_subbands",
+    "set_eigensolver", "get_eigensolver",
     "subband_dispersion", "local_mass", "spin_splitting",
     "splitting_vs_k", "group_velocity", "dos_from_dispersion",
     "dipole_matrix", "oscillator_strengths",
