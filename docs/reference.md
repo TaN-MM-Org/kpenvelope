@@ -449,6 +449,15 @@ example) gives its inputs, units and conventions.
   `line_charge_limits` (bare, electron-counting and neutral line
   charges), `charge_change_per_relaxation` and `trapped_from_sum_rule`
   (Eq. 3, the test of bound against trapped charge).
+- `line_charge_from_eta`, `eta_from_line_charge` (new in 0.43.0): ends
+  that make a fraction eta of the electron-counting change,
+  Lambda = -/+ (P_H - eta P_f,ZB) b (Eq. S4 of the misfit paper).
+- `relaxation_for_line_charge` (new in 0.43.0): the relaxation a
+  measured charge change implies for lines of a given charge when it
+  was read with another (by default bare ends, the H recipe).
+- `crack_relief`, `crack_spacing_for_relief` (new in 0.43.0): the share
+  of the mismatch that channel cracks relieve, and the crack spacing a
+  given relief needs.
 
 **Nitride stacks: electron gases (new in 0.17.0)**
 
@@ -465,7 +474,24 @@ example) gives its inputs, units and conventions.
 - `line_scattering_rate`, `line_charge_mobility_bound`,
   `line_charge_from_mobility_drop`: scattering of the electron sheet
   by charged lines in the interface, and the line charge a measured
-  mobility allows.
+  mobility allows. `line_scattering_rate` is the Born approximation;
+  since 0.43.0 the two inverses treat each line exactly by default
+  (`method="exact"`, `method="born"` for the earlier result) and return
+  `math.inf` when even lines that reflect every electron allow the
+  measured mobility.
+- `line_potential_energy`, `line_reflection`,
+  `line_scattering_rate_exact`, `line_scattering_rate_limit`,
+  `mobility_from_rate` (new in 0.43.0): the screened potential of a
+  charged line across the electron sheet, the exact reflection
+  probability by transfer matrices, the transport rate of randomly
+  oriented lines with it (sign-dependent; `born=True` gives the Born
+  rate through the same formula), its full-reflection limit
+  (8/3 pi) v_F L_A, and e tau / m.
+- `trap_repulsion_energy`, `trap_depth_for_charge`,
+  `trapped_charge_at_depth`, `gate_share_on_lines` (new in 0.43.0):
+  electrons trapped on a line next to the sheet (Read's picture), the
+  level depth a trapped charge needs and its inverse, and the largest
+  share of gate-induced electrons that would go onto the lines.
 
 **Devices: drift-diffusion and C-V (new in 0.18.0)**
 
@@ -1106,7 +1132,11 @@ nm^-2. NumPy only.
 **The misfit-line charge (new in 0.18.0)**
 
 - `PUBLISHED_CONSTRAINTS`: the published numbers that bear on the line
-  charge, each a `Constraint` with its source and assumptions.
+  charge, each a `Constraint` with its source and assumptions. Since
+  0.43.0 the mobility limits are those of the exact line scattering
+  with the strain of each dislocation (`"shen-mobility-a+c"`,
+  `"shen-mobility-any-kind"`); `WITHDRAWN_CONSTRAINTS` names the Born
+  limits of earlier versions and says why they were withdrawn.
 - `combine_line_charge(constraints)`: one estimate from Gaussian
   estimates and upper limits, in closed form (`LineChargePosterior`).
 - `plan_holography`, `plan_sum_rule`, `line_charge_error_from_density`:

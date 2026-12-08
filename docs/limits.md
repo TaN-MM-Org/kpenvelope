@@ -203,6 +203,16 @@ The limits of each part of the package, in detail. The
   -0.84 +- 0.53 e/nm, an error of about 60 percent, and the
   electron-counting value comes from ideal surfaces, not real
   dislocations. So pass it with its error bar and read the spread.
+- Exact line scattering (new in 0.43.0) covers the charge of the lines
+  only, with linear Thomas-Fermi screening at zero temperature and
+  randomly oriented lines. The strain field of each dislocation, which
+  can scatter more than its charge, is not modeled (the published
+  limits that include it are in `PUBLISHED_CONSTRAINTS`); nonlinear
+  screening and the 77 K energy spread move a line charge read from a
+  mobility by about 0.02 e/nm in the misfit paper, and three straight
+  line families instead of random ones by about 0.01. Read's picture of trapped
+  electrons takes one sharp level; spread levels respond less, so the
+  gate share is an upper limit.
 - The polarization sets still differ (P_H 1.337 against 1.312 C/m^2
   for GaN, e31 and e33 of GaN 20 to 25 percent apart, and nearly a
   factor of two in the charge of lattice-matched InAlN/GaN), so compare

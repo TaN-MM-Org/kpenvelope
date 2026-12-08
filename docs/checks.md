@@ -49,6 +49,25 @@ the tests use:
   densely (the same bits as `"dense"`); `set_eigensolver` changes the
   default and gives back the old one, and unknown methods are refused.
 
+- Misfit lines treated exactly (new in 0.43.0), against
+  nitride-misfit-polarization v1.32.0 (a separate code): the screened
+  line potential peaks at the archived values to 1e-12; the exact and
+  the Born rates of the relaxed Shen sample at eight line charges equal
+  results/line_exact.json to 1e-12; the Born reflection put into the
+  same orientation average gives the Born formula to 4e-7; the
+  full-reflection rate is (8/3 pi) v_F L_A to 1e-14, the exact rate
+  rises with the charge and never passes it; the archived line charges
+  read from the mobility come back to 1e-10 by the same linear
+  interpolation. The transfer matrices give the closed-form reflection
+  of rectangular barriers (above and below the top) and wells to 1e-10.
+  Trap depths, the repulsion u and the gate share equal
+  results/trapped_limit.json to its three figures; crack spacings equal
+  results/crack_spacing.json to 1e-9; the relaxation factors for AlN on
+  GaN equal results/mondal_relaxation.json to its three figures; and
+  `interface_charges` reproduces every number of the printed Table S4
+  of the new Supplemental Material (ten rows, seven numbers each, to
+  its two decimals).
+
 **Cited parameters**
 
 - The GaN and AlN numbers are locked to their tabulated values.

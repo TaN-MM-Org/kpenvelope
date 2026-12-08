@@ -988,7 +988,7 @@ continuum model of Fuchs and Kliewer. Put your own cited numbers in a
 from kpenvelope import (algan, combine_line_charge, plan_holography,
                         plan_sum_rule)
 
-post = combine_line_charge(["shen-density-pbesol", "shen-mobility"])
+post = combine_line_charge(["shen-density-pbesol", "shen-mobility-any-kind"])
 print(f"Lambda = {post.mean:.3f} +- {post.sd:.3f} e/nm "
       f"(68%: {post.interval68[0]:.3f} to {post.interval68[1]:.3f})")
 print(f"the mobility limit removed {100 * post.removed:.1f} percent")
@@ -999,15 +999,21 @@ print(f"holography, one layer relaxed 50%: +- {plan_holography(film, eps, 0.5):.
 ```
 
 ```
-Lambda = -0.652 +- 0.403 e/nm (68%: -1.074 to -0.234)
-the mobility limit removed 20.8 percent
+Lambda = -0.805 +- 0.493 e/nm (68%: -1.283 to -0.334)
+the mobility limit removed 3.2 percent
 holography, one layer relaxed 50%: +- 0.326 e/nm
 ```
 
 `combine_line_charge` multiplies the Gaussian estimates and cuts the
 result where an upper limit excludes it, in closed form. The measured
-mobility removes the part of the density fit that it rules out, which
-moves the estimate and shrinks it from +- 0.53 to +- 0.40 e/nm. The
+mobility, with each line treated exactly and with the strain of every
+kind of misfit dislocation considered, allows at most 0.69 of the
+bare-end charge (1.83 e/nm); it removes only the tail of the density
+fit beyond that. If the lines are known to be of the a + c kind,
+`"shen-mobility-a+c"` (at most 0.45, 1.20 e/nm) removes 25 percent
+and gives -0.619 +- 0.389 e/nm. The Born limits of earlier versions
+(`"shen-mobility"`, `"elwaradi-mobility"`) are withdrawn: asking for
+them raises an error that says why (`WITHDRAWN_CONSTRAINTS`). The
 relative error stays about 60 percent: no calculation can do better
 without new data. `plan_holography` and `plan_sum_rule` say how well a
 planned measurement would do; `line_charge_error_from_density` does the
@@ -4112,6 +4118,82 @@ assembly of the matrix is the rest). The energies agree to about
 `kp.set_eigensolver("sparse")` switches every solve, also in the
 self-consistent loops. Here the levels come in Kramers pairs, so every
 second energy is printed.
+
+### 88. Misfit lines treated exactly, trapped electrons and cracks (new in 0.43.0)
+
+```python
+import kpenvelope as kp
+
+# The relaxed Al0.22Ga0.78N/GaN sample of Shen et al. at 77 K
+# (6.45e12 cm^-2, 1108 cm^2/Vs; strained siblings 2711 to 3019).
+g, b = kp.algan(0.0, 77.0), kp.algan(0.22, 77.0)
+eps = (g.a - b.a) / b.a
+LA = kp.misfit_line_density(0.78, eps, b.a)            # 1/nm
+ns = 6.45e12 * 1e-14                                   # 1/nm^2
+bare = kp.line_charge_limits(b, eps)["bare"]           # -2.645 e/nm
+
+for lam in (-0.5, -1.0, bare):
+    born = kp.line_scattering_rate(ns, lam, LA, 0.20, 10.4)
+    exact = kp.line_scattering_rate_exact(ns, lam, LA, 0.20, 10.4)
+    print(f"Lambda {lam:6.3f} e/nm: Born {kp.mobility_from_rate(born, 0.20):7.0f}, "
+          f"exact {kp.mobility_from_rate(exact, 0.20):7.0f} cm^2/Vs (lines alone)")
+full = kp.line_scattering_rate_limit(ns, LA, 0.20)
+print(f"lines that reflect every electron: {kp.mobility_from_rate(full, 0.20):.0f} cm^2/Vs")
+print("charge from the drop 2727 -> 1108:",
+      round(kp.line_charge_from_mobility_drop(2727.0, 1108.0, ns, LA, 0.20, 10.4), 3), "e/nm")
+
+# Ends that make a fraction eta of the electron-counting change (Eq. S4)
+print("eta of the Shen estimate:",
+      round(kp.eta_from_line_charge(b, eps, -0.8448566143029012), 3))
+
+# Could all of it be trapped electrons? Depth of the level it needs.
+u = kp.trap_repulsion_energy(ns, 0.25, 0.20, 10.4)
+D = kp.trap_depth_for_charge(0.845, u, 77.0, b.a)     # one site per a
+share, dE = kp.gate_share_on_lines(ns, LA, u, 0.20, 10.4)
+print(f"u = {u:.2f} eV per e/nm, level {D:.2f} eV below E_F, "
+      f"gate share on the lines at most {100 * share:.1f} percent")
+
+# How close would cracks have to be to leave r = 0.44 at the interface?
+h = kp.crack_spacing_for_relief(0.78 - 0.44, 103.0, 0.258, families=1)
+print(f"cracks at most {h / 1000:.1f} um apart")
+```
+
+```
+Lambda -0.500 e/nm: Born    7237, exact    3099 cm^2/Vs (lines alone)
+Lambda -1.000 e/nm: Born    1809, exact    1097 cm^2/Vs (lines alone)
+Lambda -2.645 e/nm: Born     259, exact    1071 cm^2/Vs (lines alone)
+lines that reflect every electron: 1071 cm^2/Vs
+charge from the drop 2727 -> 1108: 0.62 e/nm
+eta of the Shen estimate: 0.659
+u = 1.09 eV per e/nm, level 0.91 eV below E_F, gate share on the lines at most 7.2 percent
+cracks at most 1.5 um apart
+```
+
+The Born approximation lets a line scatter without limit, as Lambda^2;
+treated exactly, each line is a barrier the electrons cross or bounce
+off, and no line scatters more than one that reflects every electron.
+At 0.5 e/nm the exact rate is 2.3 times the Born one, and above about
+1.25 e/nm it saturates at the full-reflection value (8/3 pi) v_F L_A,
+so bare ends hold the relaxed Shen sample to about 1070 cm^2/Vs by
+themselves, against 1108 measured. The rates equal the archived ones of
+nitride-misfit-polarization v1.32.0 (scripts/run_line_exact.py) to
+1e-15. A negative line repels electrons and scatters far more than a
+positive one of the same size, so the sign matters: pass the signed
+charge. The charge from the drop is found by root finding (0.620 e/nm
+here; the misfit paper interpolates on a coarse grid and gets 0.625,
+and quotes 0.52 to 0.66 over its cases). The strain field of each
+dislocation (Stroh's method), which the paper adds, is not modeled
+here; the published limits that include it are in
+`PUBLISHED_CONSTRAINTS` (example 23). `line_charge_from_eta` and
+`eta_from_line_charge` give Eq. S4, the fraction eta of the
+electron-counting change made at each end. `trap_depth_for_charge`
+is Read's picture of electrons trapped on a line that repel each
+other; the Shen charge would need a level 0.75 to 1.03 eV below the
+Fermi level for cores of 0.5 to 0.15 nm (0.8 to 1.0 in the paper), and a gate would put at most
+6 to 9 percent of the electrons it adds onto the lines, a lag of the
+Hall density that bound charge does not give. `crack_relief` says how
+much relaxation channel cracks supply, which X-rays see but the
+interface may not.
 
 ## Tutorials
 
