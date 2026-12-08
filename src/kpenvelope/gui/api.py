@@ -718,7 +718,8 @@ def run_uncertainty(spec):
 
 
 def run_line_charge(spec):
-    names = spec.get("constraints") or ["shen-density-pbesol", "shen-mobility"]
+    names = spec.get("constraints") or ["shen-density-pbesol",
+                                        "shen-mobility-any-kind"]
     post = combine_line_charge(names)
     step = max(1, len(post.grid) // 400)
     return {"mean": post.mean, "sd": post.sd, "median": post.median,

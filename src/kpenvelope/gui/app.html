@@ -766,7 +766,7 @@ $("runDevice").onclick=()=>busy($("runDevice"),$("outDevice"),async()=>{
     $("roDev").dataset.v=JSON.stringify(LAST.rows); } });
 hover($("cvDev"),$("roDev"),i=>{ const a=JSON.parse($("roDev").dataset.v||"[]")[i]; return a?a.map((v,k)=>(k?sci(v):fmt(v))).join("   "):""; });
 
-function renderCons(){ $("consBoxes").innerHTML=Object.entries(OPT.constraints).map(([k,c])=>`<label style="color:var(--ink)"><input type="checkbox" value="${k}" ${["shen-density-pbesol","shen-mobility"].includes(k)?"checked":""}> ${esc(c.name)}: ${c.kind==="gaussian"?`${fmt(c.value)} ± ${fmt(c.sigma)}`:`size at most ${fmt(c.value)}`} charges per nm<br><span class="muted small">Measured on ${esc(c.applies_to)}. Assumes: ${esc(plainUnits(c.assumptions))}</span></label>`).join(""); }
+function renderCons(){ $("consBoxes").innerHTML=Object.entries(OPT.constraints).map(([k,c])=>`<label style="color:var(--ink)"><input type="checkbox" value="${k}" ${["shen-density-pbesol","shen-mobility-any-kind"].includes(k)?"checked":""}> ${esc(c.name)}: ${c.kind==="gaussian"?`${fmt(c.value)} ± ${fmt(c.sigma)}`:`size at most ${fmt(c.value)}`} charges per nm<br><span class="muted small">Measured on ${esc(c.applies_to)}. Assumes: ${esc(plainUnits(c.assumptions))}</span></label>`).join(""); }
 function plainUnits(t){ return String(t).replace(/\|Lambda\|/g,"the size of the line charge").replace(/Lambda/g,"the line charge").replace(/ e\/nm/g," charges per nm"); }
 $("runLines").onclick=()=>busy($("runLines"),$("outLines"),async()=>{
   const names=[...document.querySelectorAll("#consBoxes input:checked")].map(e=>e.value);
