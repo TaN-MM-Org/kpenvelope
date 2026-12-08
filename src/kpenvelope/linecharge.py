@@ -9,8 +9,11 @@ can shrink that error without new data. What this module does:
 
 * `PUBLISHED_CONSTRAINTS` lists, with their sources and assumptions, the
   published numbers that bear on Lambda: the density fit, and the upper
-  limits on |Lambda| that the measured mobilities set (scattering by the
-  lines cannot exceed the measured total).
+  limits on |Lambda| that the measured mobility sets (scattering by the
+  lines cannot exceed the measured total). Since 0.43.0 the limits are
+  those of the exact line scattering with the strain of each dislocation
+  (Sec. S10 of the misfit paper); the earlier Born limits are withdrawn
+  (`WITHDRAWN_CONSTRAINTS` says why).
 * `combine_line_charge` combines Gaussian estimates with such upper limits
   into one posterior: a flat prior times the Gaussians (an inverse-variance
   Gaussian), cut off where a limit excludes the value, which is a truncated
@@ -33,14 +36,21 @@ import numpy as np
 from .interfaces import misfit_line_density
 from .nitride import E_PER_NM2_PER_C_M2, NitrideMaterial
 
-__all__ = ["Constraint", "PUBLISHED_CONSTRAINTS", "combine_line_charge",
+__all__ = ["Constraint", "PUBLISHED_CONSTRAINTS", "WITHDRAWN_CONSTRAINTS",
+           "combine_line_charge",
            "LineChargePosterior", "plan_holography", "plan_sum_rule",
            "line_charge_error_from_density"]
 
-_MISFIT = ("T. M. Mahim, 'The charge of misfit dislocations decides the "
-           "polarization charge at relaxed nitride interfaces' (2026, "
-           "manuscript); archived results in nitride-misfit-polarization "
-           "v1.3.1, doi:10.5281/zenodo.24315036")
+_MISFIT = ("T. M. Mahim, R. Rahad, A. S. M. Mohsin, T. Hasan and M. M. Rahman, "
+           "'Relaxed nitride interfaces measure the charge of misfit "
+           "dislocations, not the polarization reference' (2026, manuscript); "
+           "archived results in nitride-misfit-polarization v1.32.0, all "
+           "versions doi:10.5281/zenodo.24297966")
+
+#: Bare-end charge of Al0.22Ga0.78N stretched on GaN (e/nm, PBEsol;
+#: results/shen_analysis.json, predictions_t100, bulk-terminated). The
+#: mobility limits of results/line_aniso.json are fractions of it.
+_BARE_SHEN = 2.645081574331336
 
 
 @dataclasses.dataclass(frozen=True)
@@ -64,8 +74,9 @@ class Constraint:
 
 
 #: The published constraints, copied with all digits from the archived
-#: results (results/shen_uncertainty.json, results/shen_analysis.json,
-#: results/elwaradi_analysis.json of the misfit analysis).
+#: results (results/shen_uncertainty.json, results/shen_uncertainty_hse.json
+#: and results/line_aniso.json of the misfit analysis, v1.32.0; the density
+#: fits are unchanged since v1.3.1).
 PUBLISHED_CONSTRAINTS = {
     "shen-density-pbesol": Constraint(
         "Shen series, density fit (PBEsol constants, phi_B = 0.5 eV)",
@@ -81,22 +92,49 @@ PUBLISHED_CONSTRAINTS = {
         "Al0.22Ga0.78N stretched on GaN, relaxed 78 percent",
         "as above, with the polarization constants of Dreyer et al. (2016)",
         _MISFIT + ": shen_uncertainty_hse.json, phi 0.5, fit_B"),
-    "shen-mobility": Constraint(
-        "Shen series, mobility limit at 77 K", "upper", 1.277806399828856,
-        math.nan, "Al0.22Ga0.78N stretched on GaN, relaxed 78 percent",
+    "shen-mobility-a+c": Constraint(
+        "Shen series, mobility limit at 77 K, a + c lines (exact scattering)",
+        "upper", 0.454745 * _BARE_SHEN, math.nan,
+        "Al0.22Ga0.78N stretched on GaN, relaxed 78 percent",
         "all scattering of the relaxed sample from the lines (so a true "
-        "upper limit), the line-scattering model with Thomas-Fermi "
-        "screening; over the sensitivity tests at 77 K it lies between "
-        "1.03 and 1.35 e/nm",
-        _MISFIT + ": shen_analysis.json, baseline 77K_mu2_0, mobility"),
-    "elwaradi-mobility": Constraint(
-        "Elwaradi series, mobility limit (barrier relaxed 25 percent)",
-        "upper", 1.3862680293570193, math.nan,
-        "Al0.3Ga0.7N compressed on a 20 nm GaN channel on AlN",
-        "as for the Shen limit, for lines of the opposite sign; applies to "
-        "the Shen lines only if |Lambda| is the same for both alloys and "
-        "both signs of the strain. 1.55 e/nm for a relaxation of 0.20",
-        _MISFIT + ": elwaradi_analysis.json, mobility_t20, R_bar_0.25"),
+        "upper limit); each line treated exactly as a barrier, with its "
+        "charge and the strain of an a + c dislocation (Stroh's method, "
+        "computed conduction-band deformation potentials), largest over "
+        "the sensitivity cases and cores spread up to 1 nm (0.45 of the "
+        "bare-end charge); with the other scattering of the strained "
+        "samples the drop gives 0.06 to 0.28. Lambda here is the value "
+        "that enters Eq. 2 with L_A = 2 r |eps_c| / a",
+        _MISFIT + ": line_aniso.json, shen_77K, 'a + c, core spread over "
+        "1 nm', fraction_strict 0.454745 of 2.645081574331336 e/nm"),
+    "shen-mobility-any-kind": Constraint(
+        "Shen series, mobility limit at 77 K, any kind of line (exact scattering)",
+        "upper", 0.691779 * _BARE_SHEN, math.nan,
+        "Al0.22Ga0.78N stretched on GaN, relaxed 78 percent",
+        "as for the a + c limit, the largest over every kind of misfit "
+        "dislocation considered (a edge, a + c, split a + c, 60 and 30 "
+        "degree basal) and cores up to 1 nm (0.69 of the bare-end charge, "
+        "30 degree basal lines with 1 nm cores); with the other scattering "
+        "of the strained samples the drop gives 0.06 to 0.60",
+        _MISFIT + ": line_aniso.json, shen_77K, '30 degree basal, core "
+        "spread over 1 nm', fraction_strict 0.691779 of 2.645081574331336 e/nm"),
+}
+
+#: Constraints of earlier versions that the misfit paper no longer
+#: supports, with the reason. Asking for one by name raises an error that
+#: gives the reason.
+WITHDRAWN_CONSTRAINTS = {
+    "shen-mobility": "the Born limit of 1.278 e/nm (kpenvelope 0.18.0 to "
+        "0.42.0). The Born approximation fails for strong lines: no line "
+        "scatters more than one that reflects every electron, and the exact "
+        "rate differs from Born by a factor 2.3 at 0.5 e/nm. Use "
+        "'shen-mobility-a+c' or 'shen-mobility-any-kind' (exact scattering "
+        "with the strain of each dislocation).",
+    "elwaradi-mobility": "the Born limit of 1.386 e/nm from the Elwaradi "
+        "series (kpenvelope 0.18.0 to 0.42.0). Treated exactly, even lines "
+        "that reflect every electron lower the mobility of the 50 nm sample "
+        "only to 370 to 390 cm^2/Vs, not the 310 measured, so this series "
+        "does not limit Lambda (withdrawn in nitride-misfit-polarization "
+        "v1.13).",
 }
 
 
@@ -125,6 +163,9 @@ def _as_constraint(c):
     if isinstance(c, Constraint):
         return c
     if isinstance(c, str):
+        if c in WITHDRAWN_CONSTRAINTS:
+            raise ValueError(f"constraint {c!r} was withdrawn in 0.43.0: "
+                             + WITHDRAWN_CONSTRAINTS[c])
         if c not in PUBLISHED_CONSTRAINTS:
             raise ValueError(f"unknown constraint {c!r}; known: "
                              f"{sorted(PUBLISHED_CONSTRAINTS)}")

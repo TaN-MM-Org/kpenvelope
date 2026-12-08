@@ -39,10 +39,16 @@ reference decides Lambda. The H recipe, used on its own, quietly gives
 every line the charge of a bare end, Lambda = -P_H b for a film under
 tension (eps_c > 0) and +P_H b under compression; the ZB recipe quietly
 gives Lambda = 0. Ends whose broken bonds follow the electron-counting
-rule carry Lambda = -/+ P_ZB b, close to neutral. T. M. Mahim, "The charge
-of misfit dislocations decides the polarization charge at relaxed nitride
-interfaces" (2026; code and data: doi:10.5281/zenodo.24315036) derives
-Eq. 2 and measures Lambda in published AlGaN/GaN data.
+rule carry Lambda = -/+ P_ZB b, close to neutral; ends that make a
+fraction eta of the electron-counting change carry
+Lambda = -/+ (P_H - eta P_f,ZB) b (Eq. S4), with P_f,ZB = e sqrt(3)/(2 a^2).
+T. M. Mahim, R. Rahad, A. S. M. Mohsin, T. Hasan and M. M. Rahman,
+"Relaxed nitride interfaces measure the charge of misfit dislocations, not
+the polarization reference" (2026, manuscript; code and data:
+nitride-misfit-polarization v1.32.0, all versions
+doi:10.5281/zenodo.24297966) derives Eq. 2 and measures Lambda in published
+AlGaN/GaN data (0.32 +- 0.20 of the bare-end charge with the PBEsol
+constants).
 
 Because the answer depends on Lambda, `interface_charges` refuses a
 relaxed interface unless you say which line charge to use: "bare",
@@ -78,7 +84,10 @@ from .nitride import (E_PER_NM2_PER_C_M2, NitrideMaterial,
 __all__ = ["StackLayer", "LineCharge", "InterfaceCharge",
            "interface_charges", "layer_strains", "misfit_line_density",
            "line_charge_limits", "strained_polarization",
-           "charge_change_per_relaxation", "trapped_from_sum_rule"]
+           "charge_change_per_relaxation", "trapped_from_sum_rule",
+           "line_charge_from_eta", "eta_from_line_charge",
+           "relaxation_for_line_charge", "crack_relief",
+           "crack_spacing_for_relief"]
 
 _KINDS = ("bare", "neutral", "electron-counting")
 
@@ -389,3 +398,108 @@ def trapped_from_sum_rule(y_tension: float, y_compression: float,
     if not b_nm > 0.0:
         raise ValueError("b (nm) must be positive")
     return -(y_tension + y_compression) * b_nm * E_PER_NM2_PER_C_M2 / 2.0
+
+
+def line_charge_from_eta(film: NitrideMaterial, eps_c: float, eta: float) -> float:
+    """Lambda (e/nm) of ends that make a fraction eta of the
+    electron-counting change (Eq. S4 of the misfit paper):
+
+        Lambda = -/+ (P_H - eta P_f,ZB) b,   P_f,ZB = e sqrt(3) / (2 a^2),
+
+    upper sign for a film under tension (eps_c > 0). eta = 0 is a bare
+    (bulk-like) end, eta = 1 an end that follows electron counting; for
+    Al0.22Ga0.78N on GaN the two are 2.65 and 0.09 e/nm in size.
+    """
+    if not math.isfinite(eta):
+        raise ValueError("eta must be finite")
+    lim = line_charge_limits(film, eps_c)
+    return lim["bare"] + eta * (lim["electron-counting"] - lim["bare"])
+
+
+def eta_from_line_charge(film: NitrideMaterial, eps_c: float, line_charge) -> float:
+    """Inverse of `line_charge_from_eta`: the electron-counting fraction eta
+    that a line charge (any spec `interface_charges` accepts) corresponds
+    to. Neutral lines give eta = P_H / P_f,ZB, a little above 1."""
+    lim = line_charge_limits(film, eps_c)
+    lam = _resolve(line_charge, film, eps_c, 0)
+    return (lam - lim["bare"]) / (lim["electron-counting"] - lim["bare"])
+
+
+def relaxation_for_line_charge(r_read: float, film: NitrideMaterial, eps_c: float,
+                               line_charge, read_with="bare") -> float:
+    """Relaxation r that a measured change of interface charge implies for
+    lines of the given charge, when it was read as r_read assuming lines of
+    the charge `read_with` (by default bare ends, the H recipe without a
+    dislocation term): r = r_read y(read_with) / y(line_charge), with y from
+    `charge_change_per_relaxation` (first order in the strain). For AlN
+    barriers on GaN, neutral lines need 2.1 to 2.2 times the relaxation
+    read with bare ends, and the Shen charge 1.6 to 1.7 times.
+    """
+    if not math.isfinite(r_read):
+        raise ValueError("r_read must be finite")
+    y_read = charge_change_per_relaxation(film, eps_c, read_with)
+    y = charge_change_per_relaxation(film, eps_c, line_charge)
+    if y == 0.0 or (y > 0) != (y_read > 0):
+        raise ValueError("with this line charge the interface charge does not "
+                         "change in the same direction with relaxation, so no "
+                         "relaxation reproduces the reading")
+    return r_read * y_read / y
+
+
+_CRACK_L_OVER_H = 1.98
+
+
+def _crack_factor(families):
+    if families == 1:
+        return 1.0
+    if families in (2, 3):
+        return families / 2.0
+    raise ValueError("families must be 1, 2 (at 90 degrees) or 3 (at 60 degrees)")
+
+
+def crack_relief(spacing_nm: float, thickness_nm: float, poisson_ratio: float,
+                 families: int = 1) -> float:
+    """Share of the mismatch that channel cracks a distance H apart relieve
+    in a film of thickness h under biaxial tension:
+
+        2 (1 + nu) l tanh(H / 2l) / H,   l = 1.98 h,
+
+    for one family of parallel cracks (relief across them; Xia and
+    Hutchinson, J. Mech. Phys. Solids 48, 1107 (2000), with the opening of
+    Mei, Pang and Huang, Int. J. Fract. 148, 331 (2008)), times
+    sum cos^2 = n/2 for n = 2 or 3 equally spaced families. Cracks open
+    least at the interface, so they can leave less relaxation there than
+    X-rays see (Sec. S12 of the misfit paper; scripts/run_crack_spacing.py
+    of nitride-misfit-polarization v1.32.0). Relaxation already taken up
+    by dislocations lowers the stress and so the openings, so for a given
+    relief real cracks would need to be closer.
+    """
+    for v, w in ((spacing_nm, "spacing_nm"), (thickness_nm, "thickness_nm")):
+        if not (math.isfinite(v) and v > 0.0):
+            raise ValueError(f"{w} must be finite and positive")
+    if not (math.isfinite(poisson_ratio) and -1.0 < poisson_ratio < 0.5):
+        raise ValueError("poisson_ratio must lie in (-1, 0.5)")
+    lam = _CRACK_L_OVER_H * thickness_nm
+    return _crack_factor(families) * 2.0 * (1.0 + poisson_ratio) * lam \
+        * math.tanh(spacing_nm / (2.0 * lam)) / spacing_nm
+
+
+def crack_spacing_for_relief(relief: float, thickness_nm: float,
+                             poisson_ratio: float, families: int = 1) -> float:
+    """Inverse of `crack_relief`: the largest crack spacing (nm) that gives
+    at least the relief asked for. The relief falls monotonically with the
+    spacing and cannot exceed (1 + nu) times the family factor (cracks
+    infinitely close)."""
+    top = _crack_factor(families) * (1.0 + poisson_ratio)
+    if not (math.isfinite(relief) and 0.0 < relief < top):
+        raise ValueError(f"relief must lie in (0, {top:.4g}) for these cracks")
+    lo, hi = 1e-9, 1.0
+    while crack_relief(hi, thickness_nm, poisson_ratio, families) > relief:
+        hi *= 2.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if crack_relief(mid, thickness_nm, poisson_ratio, families) > relief:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)

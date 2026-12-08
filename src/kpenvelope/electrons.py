@@ -37,13 +37,22 @@ the eigenstates are then recomputed, until the potential changes by less
 than `tol` (V).
 
 This is a NumPy-only re-implementation of src/nmp/sp1d.py of
-T. M. Mahim, nitride-misfit-polarization v1.3.1 (doi:10.5281/zenodo.24315036);
+T. M. Mahim, nitride-misfit-polarization (v1.3.1, doi:10.5281/zenodo.24315036;
+the file is unchanged in v1.32.0, all versions doi:10.5281/zenodo.24297966);
 the tests check it against that code's archived numbers for the
 Al0.22Ga0.78N/GaN series of Shen et al., Appl. Phys. Lett. 76, 2746 (2000).
 
 Also here: the two-carrier Hall relations, to separate a parallel channel
-from the electron sheet, and the scattering of the sheet by charged misfit
-lines, which bounds the line charge from a measured mobility.
+from the electron sheet; the scattering of the sheet by charged misfit
+lines, in the Born approximation and, since 0.43.0, exactly (each line a
+barrier or well across the path of the electrons, by transfer matrices),
+which bounds the line charge from a measured mobility; and the filling of
+trap levels on the lines (Read's picture) with the share of gate-induced
+electrons that would go onto them. The exact scattering and the trap
+filling follow T. M. Mahim, R. Rahad, A. S. M. Mohsin, T. Hasan and
+M. M. Rahman, "Relaxed nitride interfaces measure the charge of misfit
+dislocations, not the polarization reference" (2026, manuscript;
+Secs. S9 and S10), code nitride-misfit-polarization v1.32.0.
 """
 from __future__ import annotations
 
@@ -58,7 +67,11 @@ from .nitride import E_PER_NM2_PER_C_M2, QE
 __all__ = ["solve_electrons", "ElectronResult", "fermi_dirac_half",
            "two_carrier_hall", "split_two_carrier",
            "line_scattering_rate", "line_charge_mobility_bound",
-           "line_charge_from_mobility_drop"]
+           "line_charge_from_mobility_drop", "line_potential_energy",
+           "line_reflection", "line_scattering_rate_exact",
+           "line_scattering_rate_limit", "mobility_from_rate",
+           "trap_repulsion_energy", "trap_depth_for_charge",
+           "trapped_charge_at_depth", "gate_share_on_lines"]
 
 HBAR = 1.054571817e-34
 M0 = 9.1093837015e-31
@@ -311,9 +324,9 @@ def solve_electrons(layers, phi_B: float, temperature_K: float = 300.0,
         m = incomplete & (Nd > 0)
         if m.any():
             x = (-(Ec0[m] - phi[m]) + Ed[m]) / kT
-            ex = np.exp(np.clip(x, -700, 700))
-            ndp[m] = Nd[m] / (1 + 2 * ex)
-            dndp[m] = -Nd[m] * 2 * ex / (1 + 2 * ex) ** 2 / kT
+            occ = np.exp(-np.logaddexp(0.0, x + math.log(2.0)))   # 1/(1 + 2 e^x)
+            ndp[m] = Nd[m] * occ
+            dndp[m] = -Nd[m] * occ * (1 - occ) / kT
         return nn, dn, ndp, dndp
 
     def subbands(U):
@@ -440,6 +453,11 @@ def line_scattering_rate(sheet_nm2, line_charge_e_per_nm, line_density_nm,
     G(q) = (8b^3 + 9b^2 q + 3 b q^2)/(8 (b+q)^3) (T. Ando, A. B. Fowler and
     F. Stern, Rev. Mod. Phys. 54, 437 (1982)); the kernel of T. M. Mahim,
     A. S. M. Mohsin and M. M. Rahman, Phys. Rev. B 114, L291304 (2026).
+
+    This is the Born approximation: the rate grows as Lambda^2 without
+    limit, while no line scatters more than one that reflects every
+    electron. It holds for weak lines only; for the misfit lines of a
+    relaxed AlGaN/GaN barrier use `line_scattering_rate_exact`.
     """
     for v, w in ((sheet_nm2, "sheet_nm2"), (line_density_nm, "line_density_nm"),
                  (mass, "mass"), (eps_r, "eps_r")):
@@ -464,24 +482,360 @@ def line_scattering_rate(sheet_nm2, line_charge_e_per_nm, line_density_nm,
                  * (2 * math.pi / n_theta))
 
 
+def _check_positive(**kw):
+    for w, v in kw.items():
+        if not (isinstance(v, (int, float)) and math.isfinite(v) and v > 0.0):
+            raise ValueError(f"{w} must be finite and positive")
+
+
+def _screened_transform(q, ns, m_rel, eps_r, ndepl):
+    """V(q) per unit line charge (J m per C/m): e F(q) / (2 eps (q + q_TF G(q)))."""
+    eps = eps_r * EPS0
+    b = _fang_howard_b(ns, m_rel, eps_r, ndepl)
+    F = (b / (b + q)) ** 3
+    G = (8 * b ** 3 + 9 * b ** 2 * q + 3 * b * q ** 2) / (8 * (b + q) ** 3)
+    qtf = m_rel * M0 * QE ** 2 / (2 * math.pi * eps * HBAR ** 2)
+    return QE * F / (2 * eps * (q + qtf * G))
+
+
+_POT_CACHE = {}
+
+
+def _line_potential_unit(ns, m_rel, eps_r, ndepl, x_max_nm, n_x):
+    """x (m) and V(x) per unit line charge (J per C/m),
+    (1/pi) int_0^inf V(q) cos(q x) dq, on the grid of the misfit analysis
+    (q from 1e3 to 1e12 1/m, 200000 linear then 60001 logarithmic points)."""
+    key = (ns, m_rel, eps_r, ndepl, x_max_nm, n_x)
+    if key in _POT_CACHE:
+        return _POT_CACHE[key]
+    x = np.linspace(-x_max_nm * 1e-9, x_max_nm * 1e-9, n_x)
+    q = np.concatenate([np.linspace(1e3, 1e9, 200001)[:-1],
+                        np.logspace(9, 12, 60001)])
+    Vq = _screened_transform(q, ns, m_rel, eps_r, ndepl)
+    out = np.empty(n_x)
+    for i0 in range(0, n_x, 16):
+        xi = x[i0:i0 + 16, None]
+        out[i0:i0 + 16] = _trapezoid(Vq * np.cos(q * xi), q, axis=1) / math.pi
+    if len(_POT_CACHE) > 16:
+        _POT_CACHE.clear()
+    _POT_CACHE[key] = (x, out)
+    return x, out
+
+
+def line_potential_energy(sheet_nm2, line_charge_e_per_nm, mass, eps_r,
+                          depletion_nm2=0.0, x_max_nm=40.0, n_x=1601):
+    """Screened potential energy (eV) of an electron of the sheet across a
+    straight charged line in the interface plane: (x_nm, U_eV).
+
+    The in-plane transform of the screened line is the one of
+    `line_scattering_rate` (Fang-Howard form factor, Thomas-Fermi screening
+    with the Fang-Howard screening factor); U(x) is its cosine transform.
+    A negative line (electrons trapped, or the bare end of a film under
+    tension) repels electrons (U > 0); a positive one attracts them.
+    """
+    _check_positive(sheet_nm2=sheet_nm2, mass=mass, eps_r=eps_r,
+                    x_max_nm=x_max_nm)
+    if not math.isfinite(line_charge_e_per_nm):
+        raise ValueError("line_charge_e_per_nm must be finite")
+    if not (int(n_x) == n_x and n_x >= 11):
+        raise ValueError("n_x must be an integer >= 11")
+    x, v = _line_potential_unit(sheet_nm2 * 1e18, mass, eps_r,
+                                depletion_nm2 * 1e18, x_max_nm, int(n_x))
+    lam = line_charge_e_per_nm * QE * 1e9
+    return x * 1e9, -v * lam / QE
+
+
+def line_reflection(k_perp_per_nm, x_nm, potential_eV, mass):
+    """Exact reflection probability of a plane wave with wave number
+    k_perp (1/nm, the part normal to the line) on the potential energy
+    U(x) (eV), taken as constant in each cell of the uniform grid x, by
+    transfer matrices (the momentum along the line is conserved, so the
+    problem is one-dimensional). Accepts an array of k_perp."""
+    _check_positive(mass=mass)
+    k0 = np.atleast_1d(np.asarray(k_perp_per_nm, dtype=float)) * 1e9
+    if not (np.all(np.isfinite(k0)) and np.all(k0 > 0)):
+        raise ValueError("k_perp_per_nm must be finite and positive")
+    x = np.asarray(x_nm, dtype=float) * 1e-9
+    U = np.asarray(potential_eV, dtype=float) * QE
+    if x.ndim != 1 or x.shape != U.shape or len(x) < 2:
+        raise ValueError("x_nm and potential_eV must be 1D arrays of one length")
+    dx = x[1] - x[0]
+    if not (dx > 0 and np.allclose(np.diff(x), dx, rtol=1e-9, atol=0)):
+        raise ValueError("x_nm must be a uniform, increasing grid")
+    m = mass * M0
+    E = HBAR ** 2 * k0 ** 2 / (2 * m)
+    nk = len(k0)
+    Mt = np.zeros((nk, 2, 2), dtype=complex)
+    Mt[:, 0, 0] = Mt[:, 1, 1] = 1.0
+    kl = k0.astype(complex)
+    for j in range(len(x)):
+        kj = np.sqrt(2 * m * (E - U[j] + 0j)) / HBAR
+        kj = np.where(np.abs(kj) < 1e-6, 1e-6, kj)
+        rr = kj / kl
+        D = 0.5 * np.array([[1 + rr, 1 - rr], [1 - rr, 1 + rr]]).transpose(2, 0, 1)
+        ep = np.exp(1j * kj * dx)
+        P = np.zeros((nk, 2, 2), dtype=complex)
+        P[:, 0, 0] = ep
+        P[:, 1, 1] = 1.0 / ep
+        Mt = Mt @ D @ P
+        kl = kj
+    rr = k0 / kl
+    D = 0.5 * np.array([[1 + rr, 1 - rr], [1 - rr, 1 + rr]]).transpose(2, 0, 1)
+    Mt = Mt @ D
+    t = 1.0 / Mt[:, 0, 0]
+    r = Mt[:, 1, 0] * t
+    return np.minimum(np.abs(r) ** 2, 1.0)
+
+
+def line_scattering_rate_limit(sheet_nm2, line_density_nm, mass):
+    """Largest transport rate (1/s) randomly oriented lines can give: every
+    electron reflected, 1/tau_max = (8 / 3 pi) v_F L_A."""
+    _check_positive(sheet_nm2=sheet_nm2, line_density_nm=line_density_nm,
+                    mass=mass)
+    kF = math.sqrt(2 * math.pi * sheet_nm2 * 1e18)
+    return 8.0 / (3 * math.pi) * HBAR * kF / (mass * M0) * line_density_nm * 1e9
+
+
+def _orientation_rate(kF, vF, LA, R_of_kperp, n_angle):
+    al = (np.arange(n_angle) + 0.5) * (math.pi / 2 / n_angle)
+    c = np.cos(al)
+    R = R_of_kperp(kF * c)
+    return float(vF * LA * 4 * np.sum(c * R * 2 * c ** 2) * (math.pi / 2 / n_angle)
+                 / (2 * math.pi))
+
+
+def line_scattering_rate_exact(sheet_nm2, line_charge_e_per_nm, line_density_nm,
+                               mass, eps_r, depletion_nm2=0.0, n_angle=120,
+                               x_max_nm=40.0, n_x=1601, born=False):
+    """Transport scattering rate (1/s) of a 2D electron gas by randomly
+    oriented charged lines, each treated exactly as a barrier (or well)
+    across the path of the electrons.
+
+    An electron of speed v_F meeting lines at angle alpha to their normal
+    is reflected with probability R(k_F cos alpha) and turned by
+    pi - 2 alpha, so
+
+        1/tau = v_F L_A < |cos alpha| R(k_F cos alpha) 2 cos^2 alpha >_alpha.
+
+    R comes from the screened potential of `line_potential_energy` by the
+    transfer matrices of `line_reflection`; R <= 1 caps the rate at
+    `line_scattering_rate_limit`. With born=True the Born reflection
+    R_B = (m V(2 k) / (hbar^2 k))^2 is used instead, and the rate equals
+    `line_scattering_rate` (to about 3e-7 with n_angle = 4000).
+
+    Unlike Born, the result depends on the sign of the line charge: a
+    negative line repels electrons and scatters far more than a positive
+    one of the same size. Linear screening at zero temperature; the misfit
+    paper finds nonlinear screening and the 77 K energy spread move the
+    line charge read from a mobility by about 0.02 e/nm.
+
+    This is scripts/run_line_exact.py of nitride-misfit-polarization
+    v1.32.0 (T. M. Mahim et al., "Relaxed nitride interfaces measure the
+    charge of misfit dislocations, not the polarization reference",
+    Sec. S10), re-implemented; the tests check it against that code's
+    archived results.
+    """
+    _check_positive(sheet_nm2=sheet_nm2, line_density_nm=line_density_nm,
+                    mass=mass, eps_r=eps_r)
+    if not math.isfinite(line_charge_e_per_nm):
+        raise ValueError("line_charge_e_per_nm must be finite")
+    if not (int(n_angle) == n_angle and n_angle >= 4):
+        raise ValueError("n_angle must be an integer >= 4")
+    if line_charge_e_per_nm == 0.0:
+        return 0.0
+    ns = sheet_nm2 * 1e18
+    m = mass * M0
+    kF = math.sqrt(2 * math.pi * ns)
+    vF = HBAR * kF / m
+    LA = line_density_nm * 1e9
+    if born:
+        lam = line_charge_e_per_nm * QE * 1e9
+        nd = depletion_nm2 * 1e18
+
+        def Rf(kp):
+            return (m * lam * _screened_transform(2 * kp, ns, mass, eps_r, nd)
+                    / (HBAR ** 2 * kp)) ** 2
+    else:
+        x, U = line_potential_energy(sheet_nm2, line_charge_e_per_nm, mass, eps_r,
+                                     depletion_nm2, x_max_nm, n_x)
+
+        def Rf(kp):
+            return line_reflection(kp * 1e-9, x, U, mass)
+    return _orientation_rate(kF, vF, LA, Rf, int(n_angle))
+
+
+def mobility_from_rate(rate_per_s, mass):
+    """Mobility (cm^2/Vs) e tau / m for a transport rate 1/tau (1/s)."""
+    _check_positive(rate_per_s=rate_per_s, mass=mass)
+    return QE / (mass * M0 * rate_per_s) * 1e4
+
+
+def _exact_inverse(target, sheet_nm2, line_density_nm, mass, eps_r, repulsive,
+                   lambda_max, n_scan, **kw):
+    """Smallest |Lambda| whose exact rate reaches `target`, or inf."""
+    sgn = -1.0 if repulsive else 1.0
+    f = lambda L: line_scattering_rate_exact(sheet_nm2, sgn * L, line_density_nm,
+                                             mass, eps_r, **kw) - target
+    grid = np.linspace(0.0, lambda_max, n_scan + 1)
+    prev_L, prev_v = 0.0, -target
+    for L in grid[1:]:
+        v = f(L)
+        if v >= 0.0:
+            a, fa, b, fb = prev_L, prev_v, L, v
+            for _ in range(60):                     # Illinois regula falsi
+                c = b - fb * (b - a) / (fb - fa)
+                fc = f(c)
+                if abs(fc) <= 1e-10 * target or abs(b - a) < 1e-9:
+                    return float(c)
+                if fc * fb < 0:
+                    a, fa = b, fb
+                else:
+                    fa *= 0.5
+                b, fb = c, fc
+            return float(b)
+        prev_L, prev_v = L, v
+    return math.inf
+
+
 def line_charge_mobility_bound(sheet_nm2, mobility_cm2Vs, line_density_nm,
-                               mass, eps_r):
+                               mass, eps_r, method="exact", repulsive=True,
+                               lambda_max=5.0, n_scan=20, **kw):
     """Largest |Lambda| (e/nm) the measured mobility allows if every
-    scattering event came from the lines."""
+    scattering event came from the lines.
+
+    method="exact" (the default since 0.43.0) treats each line exactly
+    (`line_scattering_rate_exact`). Lines that reflect every electron give
+    a finite rate, so if the measured mobility is at or below the mobility
+    of fully reflecting lines, no line charge is excluded and the bound is
+    math.inf. repulsive=True for negative lines (the case next to an
+    electron gas under a film in tension); the answer is the smallest
+    |Lambda| up to lambda_max whose rate reaches the measured one, found
+    on a scan of n_scan steps and refined by regula falsi.
+
+    method="born" gives the earlier Born result. The Born rate grows as
+    Lambda^2 without limit; the misfit paper (Sec. S10) shows it is not
+    valid for strong lines, so a Born bound is not a reliable limit.
+    """
     if not (math.isfinite(mobility_cm2Vs) and mobility_cm2Vs > 0.0):
         raise ValueError("mobility_cm2Vs must be finite and positive")
     total = QE / (mass * M0) / (mobility_cm2Vs * 1e-4)
-    unit = line_scattering_rate(sheet_nm2, 1.0, line_density_nm, mass, eps_r)
-    return math.sqrt(total / unit)
+    if method == "born":
+        unit = line_scattering_rate(sheet_nm2, 1.0, line_density_nm, mass, eps_r)
+        return math.sqrt(total / unit)
+    if method != "exact":
+        raise ValueError("method must be 'exact' or 'born'")
+    return _exact_inverse(total, sheet_nm2, line_density_nm, mass, eps_r,
+                          repulsive, lambda_max, n_scan, **kw)
 
 
 def line_charge_from_mobility_drop(mu_reference_cm2Vs, mu_relaxed_cm2Vs,
-                                   sheet_nm2, line_density_nm, mass, eps_r):
+                                   sheet_nm2, line_density_nm, mass, eps_r,
+                                   method="exact", repulsive=True,
+                                   lambda_max=5.0, n_scan=20, **kw):
     """|Lambda| (e/nm) whose scattering, added to that of a reference sample
-    (Matthiessen's rule), lowers the mobility to the relaxed sample's."""
+    (Matthiessen's rule), lowers the mobility to the relaxed sample's.
+
+    method="exact" (the default since 0.43.0) or "born", as in
+    `line_charge_mobility_bound`; math.inf if even fully reflecting lines
+    cannot account for the drop.
+    """
     if not (mu_reference_cm2Vs > mu_relaxed_cm2Vs > 0.0):
         raise ValueError("need mu_reference > mu_relaxed > 0")
     extra = QE / (mass * M0) * (1 / (mu_relaxed_cm2Vs * 1e-4)
                                 - 1 / (mu_reference_cm2Vs * 1e-4))
-    unit = line_scattering_rate(sheet_nm2, 1.0, line_density_nm, mass, eps_r)
-    return math.sqrt(extra / unit)
+    if method == "born":
+        unit = line_scattering_rate(sheet_nm2, 1.0, line_density_nm, mass, eps_r)
+        return math.sqrt(extra / unit)
+    if method != "exact":
+        raise ValueError("method must be 'exact' or 'born'")
+    return _exact_inverse(extra, sheet_nm2, line_density_nm, mass, eps_r,
+                          repulsive, lambda_max, n_scan, **kw)
+
+
+# ------------------------------------------- electrons trapped on the lines
+def trap_repulsion_energy(sheet_nm2, core_radius_nm, mass, eps_r,
+                          depletion_nm2=0.0):
+    """u (eV per e/nm): energy of one electron trapped on a line, per unit
+    line charge, for a line in the interface plane screened by the sheet.
+
+    phi(q) = lam / (2 eps q) [1 - (q_TF F(q)^2 / q) / (1 + q_TF G(q) / q)],
+    averaged over a Gaussian core of radius r0 (factor exp(-q^2 r0^2 / 2)),
+    u = (1/pi) int_0^inf phi(q) exp(-q^2 r0^2/2) dq for lam = 1 e/nm
+    (scripts/run_trapped_limit.py of nitride-misfit-polarization v1.32.0;
+    0.9 to 1.2 eV per e/nm for the relaxed Shen sample, r0 = 0.15 to 0.5 nm).
+    """
+    _check_positive(sheet_nm2=sheet_nm2, core_radius_nm=core_radius_nm,
+                    mass=mass, eps_r=eps_r)
+    ns = sheet_nm2 * 1e18
+    m, eps = mass * M0, eps_r * EPS0
+    b = _fang_howard_b(ns, mass, eps_r, depletion_nm2 * 1e18)
+    qtf = m * QE ** 2 / (2 * math.pi * eps * HBAR ** 2)
+    q = np.logspace(4, 12, 400001)
+    F = (b / (b + q)) ** 3
+    G = (8 * b ** 3 + 9 * b ** 2 * q + 3 * b * q ** 2) / (8 * (b + q) ** 3)
+    lam = QE / 1e-9
+    phi = lam / (2 * eps * q) * (1 - (qtf * F ** 2 / q) / (1 + qtf * G / q))
+    r0 = core_radius_nm * 1e-9
+    return float(_trapezoid(phi * np.exp(-(q * r0) ** 2 / 2), q) / math.pi)
+
+
+def trap_depth_for_charge(trapped_e_per_nm, u_eV_per_e_per_nm, temperature_K,
+                          site_spacing_nm):
+    """Depth D (eV below the Fermi level, at zero line charge) a level on
+    the line needs to hold q trapped electrons per nm (Read's picture):
+
+        D = q u + k T ln[f / (1 - f)],   f = q d (occupied share of the
+        sites, one per site spacing d).
+    """
+    _check_positive(trapped_e_per_nm=trapped_e_per_nm,
+                    u_eV_per_e_per_nm=u_eV_per_e_per_nm,
+                    temperature_K=temperature_K, site_spacing_nm=site_spacing_nm)
+    f = trapped_e_per_nm * site_spacing_nm
+    if not f < 1.0:
+        raise ValueError("more trapped electrons than sites (q d >= 1)")
+    return trapped_e_per_nm * u_eV_per_e_per_nm \
+        + KB * temperature_K * math.log(f / (1.0 - f))
+
+
+def trapped_charge_at_depth(depth_eV, u_eV_per_e_per_nm, temperature_K,
+                            site_spacing_nm):
+    """Inverse of `trap_depth_for_charge`: trapped electrons per nm (e/nm)
+    for a level D below the Fermi level (D may be negative: above it)."""
+    _check_positive(u_eV_per_e_per_nm=u_eV_per_e_per_nm,
+                    temperature_K=temperature_K, site_spacing_nm=site_spacing_nm)
+    if not math.isfinite(depth_eV):
+        raise ValueError("depth_eV must be finite")
+    lo, hi = 0.0, 1.0 / site_spacing_nm
+    for _ in range(200):                        # D(q) increases with q
+        mid = 0.5 * (lo + hi)
+        if trap_depth_for_charge(mid, u_eV_per_e_per_nm, temperature_K,
+                                 site_spacing_nm) < depth_eV:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def gate_share_on_lines(sheet_nm2, line_density_nm, u_eV_per_e_per_nm, mass,
+                        eps_r):
+    """Largest share of the electrons a gate adds that go onto lines whose
+    trapped charge follows the Fermi level.
+
+    A gate changing the sheet density by dn moves the Fermi level against
+    the band edge at the interface by dE = (pi hbar^2 / m + dE0/dn) dn,
+    E0 = (9 pi hbar e^2 n / (8 eps sqrt(8 m)))^(2/3) the lowest level of the
+    triangular well; trapped charge follows with dq = dE / u, so the share
+    on the lines is L_A dq / (dn + L_A dq). For levels spread in energy
+    dq/dE = 1/(u + 1/g) <= 1/u, so this is an upper limit; bound charge
+    gives none. Returns (share, dE/dn in meV per 1e12 cm^-2).
+    """
+    _check_positive(sheet_nm2=sheet_nm2, line_density_nm=line_density_nm,
+                    u_eV_per_e_per_nm=u_eV_per_e_per_nm, mass=mass, eps_r=eps_r)
+    n = sheet_nm2 * 1e18
+    m, eps = mass * M0, eps_r * EPS0
+    C = 9 * math.pi * HBAR * QE ** 2 / (8 * eps * math.sqrt(8 * m))
+    dE_dn = ((2.0 / 3.0) * C ** (2.0 / 3.0) * n ** (-1.0 / 3.0)
+             + math.pi * HBAR ** 2 / m) / QE          # eV m^2
+    dq_dn = dE_dn / u_eV_per_e_per_nm                # (e/nm) m^2
+    a = line_density_nm * 1e9 * dq_dn * 1e9
+    return a / (1 + a), dE_dn * 1e16 * 1e3

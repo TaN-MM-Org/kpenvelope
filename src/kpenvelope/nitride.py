@@ -23,9 +23,12 @@ record carries the name of its set in `parameter_set`.
 
 * ``"pbesol-mahim2026"`` (GaN, AlN): Berry-phase calculations with the
   PBEsol functional (Quantum ESPRESSO 6.7), archived with every input and
-  output file in T. M. Mahim, nitride-misfit-polarization, version 1.3.1,
-  Zenodo, doi:10.5281/zenodo.24315036 (results/dft_polarization.json;
-  full precision is kept here). P_H is the formal polarization on the
+  output file in T. M. Mahim, nitride-misfit-polarization, Zenodo
+  (results/dft_polarization.json, the same in version 1.3.1,
+  doi:10.5281/zenodo.24315036, and version 1.32.0, all versions
+  doi:10.5281/zenodo.24297966; full precision is kept here). These are
+  the constants of Table I of the misfit Letter (Mahim, Rahad, Mohsin,
+  Hasan and Rahman, 2026). P_H is the formal polarization on the
   branch of the layered-hexagonal (H) reference, e31 is the proper
   constant with relaxed ions, e33 the clamped-area constant, and
   C13/C33 comes from biaxial strains of +-1 percent with c and u relaxed.
@@ -107,8 +110,9 @@ QE = 1.602176634e-19
 #: 1 C/m^2 expressed in elementary charges per nm^2
 E_PER_NM2_PER_C_M2 = 1.0 / QE * 1e-18
 
-_PBESOL = ("T. M. Mahim, nitride-misfit-polarization v1.3.1, Zenodo, "
-           "doi:10.5281/zenodo.24315036 (PBEsol Berry-phase calculations, "
+_PBESOL = ("T. M. Mahim, nitride-misfit-polarization v1.32.0 (file unchanged "
+           "since v1.3.1, doi:10.5281/zenodo.24315036), Zenodo, all versions "
+           "doi:10.5281/zenodo.24297966 (PBEsol Berry-phase calculations, "
            "results/dft_polarization.json)")
 _HSE = ("C. E. Dreyer, A. Janotti, C. G. Van de Walle and D. Vanderbilt, "
         "Phys. Rev. X 6, 021038 (2016), Tables I and II (HSE)")

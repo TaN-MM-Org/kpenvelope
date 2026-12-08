@@ -64,14 +64,22 @@ from .nitride import (AMBACHER2021_SCALN, E_PER_NM2_PER_C_M2,
                       algan, gan, inaln, ingan, polarization_quantum, scaln,
                       with_numbers, zinc_blende_formal_polarization)
 from .interfaces import (InterfaceCharge, LineCharge, StackLayer,
-                         charge_change_per_relaxation, interface_charges,
-                         layer_strains, line_charge_limits,
-                         misfit_line_density, strained_polarization,
-                         trapped_from_sum_rule)
+                         charge_change_per_relaxation, crack_relief,
+                         crack_spacing_for_relief, eta_from_line_charge,
+                         interface_charges, layer_strains,
+                         line_charge_from_eta, line_charge_limits,
+                         misfit_line_density, relaxation_for_line_charge,
+                         strained_polarization, trapped_from_sum_rule)
 from .electrons import (ElectronResult, fermi_dirac_half,
+                        gate_share_on_lines,
                         line_charge_from_mobility_drop,
-                        line_charge_mobility_bound, line_scattering_rate,
-                        solve_electrons, split_two_carrier, two_carrier_hall)
+                        line_charge_mobility_bound, line_potential_energy,
+                        line_reflection, line_scattering_rate,
+                        line_scattering_rate_exact,
+                        line_scattering_rate_limit, mobility_from_rate,
+                        solve_electrons, split_two_carrier,
+                        trap_depth_for_charge, trap_repulsion_energy,
+                        trapped_charge_at_depth, two_carrier_hall)
 from .uncertainty import Propagation, propagate
 from .fitting import FitResult, fit_interface_series, fit_least_squares
 from .driftdiffusion import (Contact, DriftDiffusionResult, Transport,
@@ -108,12 +116,12 @@ from .disorder import (NEUTRAL_ACCEPTOR_WELLS, ScalingFit,
                        patchy_hall_ratio, phase_shifts_2d, poole_frenkel_lowering,
                        profile_potential, quantum_limit_conductance,
                        spin_orbit_ratio, two_band_hall_ratio, zna_f, zna_t)
-from .linecharge import (PUBLISHED_CONSTRAINTS, Constraint,
-                         LineChargePosterior, combine_line_charge,
+from .linecharge import (PUBLISHED_CONSTRAINTS, WITHDRAWN_CONSTRAINTS,
+                         Constraint, LineChargePosterior, combine_line_charge,
                          line_charge_error_from_density, plan_holography,
                          plan_sum_rule)
 
-__version__ = "0.42.0"
+__version__ = "0.43.0"
 __all__ = [
     "WurtziteParameters", "demo_single_band", "gan_rinke2008",
     "aln_rinke2008", "assemble_hamiltonian", "solve_subbands",
@@ -145,13 +153,19 @@ __all__ = [
     "StackLayer", "LineCharge", "InterfaceCharge", "interface_charges",
     "layer_strains", "line_charge_limits", "misfit_line_density",
     "strained_polarization", "charge_change_per_relaxation",
-    "trapped_from_sum_rule",
+    "trapped_from_sum_rule", "line_charge_from_eta", "eta_from_line_charge",
+    "relaxation_for_line_charge", "crack_relief", "crack_spacing_for_relief",
     "solve_electrons", "ElectronResult", "fermi_dirac_half",
     "two_carrier_hall", "split_two_carrier", "line_scattering_rate",
     "line_charge_mobility_bound", "line_charge_from_mobility_drop",
+    "line_potential_energy", "line_reflection", "line_scattering_rate_exact",
+    "line_scattering_rate_limit", "mobility_from_rate",
+    "trap_repulsion_energy", "trap_depth_for_charge",
+    "trapped_charge_at_depth", "gate_share_on_lines",
     "propagate", "Propagation",
     "fit_least_squares", "FitResult", "fit_interface_series",
-    "PUBLISHED_CONSTRAINTS", "Constraint", "LineChargePosterior",
+    "PUBLISHED_CONSTRAINTS", "WITHDRAWN_CONSTRAINTS", "Constraint",
+    "LineChargePosterior",
     "combine_line_charge", "plan_holography", "plan_sum_rule",
     "line_charge_error_from_density",
     "solve_drift_diffusion", "DriftDiffusionResult", "Transport", "Contact",
