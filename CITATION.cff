@@ -5,8 +5,8 @@ authors:
   - family-names: Mahim
     given-names: Tanvir M.
     orcid: "https://orcid.org/0000-0002-4550-3248"
-version: 0.42.0
-date-released: 2026-12-06
+version: 0.43.0
+date-released: 2026-12-08
 license: Apache-2.0
 repository-code: "https://github.com/TaN-MM-Org/kpenvelope"
 identifiers:
@@ -32,11 +32,11 @@ references:
     url: "https://doi.org/10.1103/zn44-nmx8"
     notes: "Published 6 November 2026 (accepted 28 October 2026). The methodological basis of kpenvelope."
   - type: software
-    title: "nitride-misfit-polarization: code and data for \"The charge of misfit dislocations decides the polarization charge at relaxed nitride interfaces\""
+    title: "nitride-misfit-polarization: code and data for \"Relaxed nitride interfaces measure the charge of misfit dislocations, not the polarization reference\""
     authors:
       - family-names: Mahim
         given-names: Tanvir M.
-    version: 1.3.1
-    doi: 10.5281/zenodo.24315036
+    version: 1.32.0
+    doi: 10.5281/zenodo.24297966
     url: "https://github.com/Tanvir-Mahmud-Mahim/nitride-misfit-polarization"
-    notes: "Source of the PBEsol polarization set and of the archived results the nitride-stack tests reproduce."
+    notes: "Source of the PBEsol polarization set and of the archived results the nitride-stack tests reproduce (concept DOI, all versions; the PBEsol file is unchanged since v1.3.1, doi:10.5281/zenodo.24315036)."

@@ -24,7 +24,11 @@ only looks right.
   magnetoresistance (Shubnikov-de Haas) curve says about density and
   mass.
 - The fixed charge at each interface of a nitride stack, also when a
-  layer has partly relaxed.
+  layer has partly relaxed, with the charge of the misfit dislocations
+  made explicit; since 0.43.0 also the exact scattering of the
+  electrons by those charged lines (each line a barrier, not the Born
+  approximation), electrons trapped on them, and the relaxation that
+  cracks supply, following the misfit paper of Mahim et al. (2026).
 - The electron density of a transistor layer, with error bars, fits to
   measured C-V curves and Hall data, and a search for the layer design
   that gives the density and switch-off voltage you want.

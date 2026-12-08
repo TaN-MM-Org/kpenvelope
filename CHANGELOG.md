@@ -4,6 +4,83 @@ Every physical claim added in any release is pinned by a test against
 an exact result; the release notes on GitHub carry the full anchor
 lists.
 
+## 0.43.0 (2026-12-08)
+
+The upgraded misfit paper: T. M. Mahim, R. Rahad, A. S. M. Mohsin,
+T. Hasan and M. M. Rahman, "Relaxed nitride interfaces measure the
+charge of misfit dislocations, not the polarization reference" (2026,
+manuscript), code and data in nitride-misfit-polarization v1.32.0 (all
+versions doi:10.5281/zenodo.24297966).
+
+### Changed
+
+- `line_charge_mobility_bound` and `line_charge_from_mobility_drop`
+  now treat each line exactly by default (`method="exact"`); the Born
+  results of earlier versions are `method="born"`. The Born rate grows
+  as Lambda^2 without limit, while no line scatters more than one that
+  reflects every electron, so a Born limit is not reliable for strong
+  lines. With the exact rate the bound is `math.inf` when even fully
+  reflecting lines allow the measured mobility. For the relaxed Shen
+  sample (77 K) the bound from 1108 cm^2/Vs moves from 1.278 (Born) to
+  0.961 e/nm, and the charge from the drop from 0.98 to 1.02 (Born) to
+  0.62 to 0.64 e/nm. These come from root finding; the archived values
+  (0.986 and 0.62 to 0.65) interpolate linearly on a coarse grid, which
+  the tests reproduce to 1e-10.
+- `PUBLISHED_CONSTRAINTS`: the Born mobility limits `"shen-mobility"`
+  (1.278 e/nm) and `"elwaradi-mobility"` (1.386 e/nm) are withdrawn.
+  New: `"shen-mobility-a+c"` (at most 0.45 of the bare-end charge,
+  1.203 e/nm) and `"shen-mobility-any-kind"` (at most 0.69, 1.830 e/nm),
+  the paper's limits from exact scattering with the strain of each
+  dislocation (results/line_aniso.json). Asking for a withdrawn name
+  raises an error that says why (`WITHDRAWN_CONSTRAINTS`). The app now
+  checks `"shen-mobility-any-kind"` by default.
+- Citations of the misfit work (title, authors, v1.32.0, concept DOI) in
+  the code, the docs and CITATION.cff. The PBEsol polarization set and
+  the density fits are unchanged (the archived files are the same as in
+  v1.3.1).
+- Donor ionization in `solve_electrons` uses the overflow-free form
+  1/(1 + 2 e^x) = exp(-log(1 + 2 e^x)), as the analysis code now does;
+  the numbers are the same.
+
+### Added
+
+- `line_scattering_rate_exact`: randomly oriented lines, each a barrier
+  (or a well) across the path of the electrons, with the exact
+  reflection probability from transfer matrices through the screened
+  line potential (`line_potential_energy`, `line_reflection`);
+  `born=True` puts the Born reflection into the same formula and gives
+  `line_scattering_rate` back (to 3e-7). `line_scattering_rate_limit`
+  is the full-reflection rate (8/3 pi) v_F L_A; `mobility_from_rate`.
+  The rates equal those of scripts/run_line_exact.py to 1e-15, and the
+  transfer matrices reproduce rectangular barriers and wells to 1e-10.
+- `line_charge_from_eta`, `eta_from_line_charge`: Eq. S4, ends that
+  make a fraction eta of the electron-counting change.
+- `trap_repulsion_energy`, `trap_depth_for_charge`,
+  `trapped_charge_at_depth`, `gate_share_on_lines`: electrons trapped
+  on the lines in Read's picture, the level depth they need and the
+  largest share of gate-induced electrons they take (Sec. S9; checked
+  against results/trapped_limit.json).
+- `relaxation_for_line_charge`: the relaxation a charge change read
+  with bare ends implies for other line charges (Mondal et al.;
+  results/mondal_relaxation.json).
+- `crack_relief`, `crack_spacing_for_relief`: relaxation supplied by
+  channel cracks and the spacing it needs (Sec. S12;
+  results/crack_spacing.json).
+- A test of the printed Table S4 of the new Supplemental Material (all
+  ten rows, seven numbers each).
+- Example 88; 17 new tests in tests/test_v043.py (488 in all). A test of
+  0.42.0 no longer pins the version number (test_v013 checks it against
+  pyproject.toml).
+
+### Not modeled
+
+- The strain field of each dislocation (Stroh's method), nonlinear
+  screening and the thermal average of the paper's Sec. S10. The
+  published limits that include the strain are carried as numbers in
+  `PUBLISHED_CONSTRAINTS`; the paper finds nonlinear screening and the
+  77 K spread move the line charge read from a mobility by about
+  0.02 e/nm.
+
 ## 0.42.0 (2026-12-06)
 
 Only the top states, on fine grids. Every earlier result is unchanged:
