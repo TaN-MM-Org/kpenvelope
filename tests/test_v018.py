@@ -9,7 +9,8 @@ Independent references used here (numbers copied by hand from the PDFs):
   (3a), (8), (18a)-(18c), (23c), (23d), (39b), (39c), and the percentages
   quoted in its abstract and text, which test the fits independently.
 * The archived results of nitride-misfit-polarization v1.3.1 for the
-  line-charge constraints and planners (as in test_v017).
+  line-charge constraints and planners (as in test_v017); since 0.43.0
+  the mobility limits of v1.32.0 (results/line_aniso.json).
 """
 import math
 import warnings
@@ -290,29 +291,33 @@ def test_published_constraints_are_the_archived_numbers():
         (-0.8448566143029012, 0.5323733875570534)
     assert (c["shen-density-hse"].value, c["shen-density-hse"].sigma) == \
         (-0.5729500135068806, 0.5323732285916173)
-    assert c["shen-mobility"].value == 1.277806399828856
-    assert c["elwaradi-mobility"].value == 1.3862680293570193
+    # results/line_aniso.json, shen_77K: fraction_strict of the bare end
+    # (results/shen_analysis.json, predictions_t100)
+    assert c["shen-mobility-a+c"].value == 0.454745 * 2.645081574331336
+    assert c["shen-mobility-any-kind"].value == 0.691779 * 2.645081574331336
+    assert set(c) == {"shen-density-pbesol", "shen-density-hse",
+                      "shen-mobility-a+c", "shen-mobility-any-kind"}
     assert all(k.source and k.assumptions for k in c.values())
 
 
 def test_combination_is_the_truncated_normal():
-    p = combine_line_charge(["shen-density-pbesol", "shen-mobility"])
-    m, s, removed = _truncnorm(-0.8448566143029012, 0.5323733875570534,
-                               -1.277806399828856, 1.277806399828856)
+    U = 0.454745 * 2.645081574331336
+    p = combine_line_charge(["shen-density-pbesol", "shen-mobility-a+c"])
+    m, s, removed = _truncnorm(-0.8448566143029012, 0.5323733875570534, -U, U)
     assert p.mean == pytest.approx(m, rel=1e-12)
     assert p.sd == pytest.approx(s, rel=1e-12)
     assert p.removed == pytest.approx(removed, rel=1e-12)
     # the quantiles invert the CDF: the 68 percent interval holds 68 percent
     from math import erf, sqrt
     Phi = lambda t: 0.5 * (1 + erf(t / sqrt(2)))
-    mu, sg, U = -0.8448566143029012, 0.5323733875570534, 1.277806399828856
+    mu, sg = -0.8448566143029012, 0.5323733875570534
     cdf = lambda v: (Phi((v - mu) / sg) - Phi((-U - mu) / sg)) / (1 - removed)
     assert cdf(p.interval68[1]) - cdf(p.interval68[0]) == pytest.approx(0.6826894921370859, abs=1e-12)
     assert cdf(p.median) == pytest.approx(0.5, abs=1e-12)
-    assert p.interval95[0] >= -1.277806399828856 - 1e-3
+    assert p.interval95[0] >= -U - 1e-3
     # a limit that does not bind changes nothing
-    p2 = combine_line_charge(["shen-density-pbesol", "shen-mobility",
-                              "elwaradi-mobility"])
+    p2 = combine_line_charge(["shen-density-pbesol", "shen-mobility-a+c",
+                              "shen-mobility-any-kind"])
     assert p2.mean == pytest.approx(p.mean, abs=1e-12)
     # alone, the Gaussian comes back
     g = combine_line_charge(["shen-density-pbesol"])
@@ -332,7 +337,10 @@ def test_two_gaussians_combine_by_inverse_variance():
 
 def test_combination_refusals():
     with pytest.raises(ValueError):
-        combine_line_charge(["shen-mobility"])
+        combine_line_charge(["shen-mobility-a+c"])
+    for gone in ("shen-mobility", "elwaradi-mobility"):
+        with pytest.raises(ValueError, match="withdrawn"):
+            combine_line_charge(["shen-density-pbesol", gone])
     with pytest.raises(ValueError):
         combine_line_charge(["no-such-thing"])
     tight = Constraint("u", "upper", 1e-6, math.nan, "x", "test", "test")
@@ -621,8 +629,8 @@ def test_app_cv_and_line_charge_and_plan():
         "v_step": 1, "bottom": "thick"}))
     assert len(r["c_nF_cm2"]) == 3 and all(c > 0 for c in r["c_nF_cm2"])
     lc = gui_api.handle("line_charge", {"constraints": ["shen-density-pbesol",
-                                                        "shen-mobility"]})
-    post = combine_line_charge(["shen-density-pbesol", "shen-mobility"])
+                                                        "shen-mobility-any-kind"]})
+    post = combine_line_charge(["shen-density-pbesol", "shen-mobility-any-kind"])
     assert lc["mean"] == post.mean and lc["sd"] == post.sd
     pl = gui_api.handle("plan", {"plan": {"material": "AlGaN", "x": 0.25,
                                           "relaxation": 50,

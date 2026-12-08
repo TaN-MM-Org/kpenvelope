@@ -94,4 +94,5 @@ def test_global_choice():
         set_eigensolver("lanczos")
     with pytest.raises(ValueError, match="method"):
         solve_subbands(p, z, method="arpack")
-    assert kpenvelope.__version__ == "0.42.0"
+    # the version itself is checked against pyproject.toml in test_v013
+    assert tuple(map(int, kpenvelope.__version__.split("."))) >= (0, 42, 0)

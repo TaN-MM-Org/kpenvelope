@@ -364,15 +364,17 @@ def test_two_carrier_hall_round_trip():
 
 
 def test_mobility_bounds_match_the_archived_values():
-    """results/shen_analysis.json, baseline 77K_mu2_0, mobility block."""
+    """results/shen_analysis.json, baseline 77K_mu2_0, mobility block: the
+    Born values (method="born"; the exact default is tested in test_v043)."""
     LA = 262636.5817813589 * 1e-7          # nm^-1
     ns = 6449999999999.999 * 1e-14
-    strict = line_charge_mobility_bound(ns, 1108.0, LA, 0.20, 10.4)
+    strict = line_charge_mobility_bound(ns, 1108.0, LA, 0.20, 10.4, method="born")
     assert strict == pytest.approx(1.277806399828856, rel=1e-12)
     ref = [2727.0, 2899.0, 3019.0, 2711.0]
     est = [0.9845684487250481, 1.004358464817271, 1.0166321645985266, 0.9825780572651635]
     for m, e in zip(ref, est):
-        assert line_charge_from_mobility_drop(m, 1108.0, ns, LA, 0.20, 10.4) \
+        assert line_charge_from_mobility_drop(m, 1108.0, ns, LA, 0.20, 10.4,
+                                              method="born") \
             == pytest.approx(e, rel=1e-12)
 
 
